@@ -1,0 +1,7 @@
+# Secrets
+.env*
+*.pem
+*.key
+
+# Serial logs from enrollment contain recordings of the user's voice
+*.log
