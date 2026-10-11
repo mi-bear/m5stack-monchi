@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - run: go vet ./...
+      - run: go test ./test/...
+
+  firmware:
+    runs-on: ubuntu-latest
+    container:
+      image: tinygo/tinygo:0.43.0
+      # The image runs as a non-root user, which cannot write the files
+      # that actions/checkout shares with the runner.
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+      # Go stamps VCS info into the build, and git refuses to read a
+      # checkout owned by another user without this.
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: tinygo build -target esp32s3-generic -size short -o monchi.bin ./firmware

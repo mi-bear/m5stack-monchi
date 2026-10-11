@@ -18,15 +18,21 @@ M5Stack CoreS3-Lite で、Codex のペット「ラベンダーモンチ」と声
 
 ### 1. 言葉を登録する
 
-TinyGo の ESP32-S3 実装にはフラッシュへの書き込みがないため、登録した声はファームウェアに埋め込む。
+TinyGo の ESP32-S3 実装にはフラッシュへの書き込みがないため、登録した声はファームウェアに埋め込む。リポジトリの `assets/templates.bin` には登録済みの声が入っているので、自分の声で登録するときは次の手順で作り直す。
 
-1. CoreS3 を USB で Mac につなぎ、ファームウェアを書き込む。`assets/templates.bin` が空のときは登録モードで起動する。
+1. `assets/templates.bin` を空にする。空のときは登録モードで起動する。
+
+   ```sh
+   printf 'MTPL\0\0\0\0\0\0' > assets/templates.bin
+   ```
+
+2. CoreS3 を USB で Mac につなぎ、ファームウェアを書き込む。
 
    ```sh
    tinygo flash -target esp32s3-generic ./firmware
    ```
 
-2. 書き込みが終わったら、ターミナルでシリアル出力をファイルに保存する。登録モードは画面がタッチされるまで待つので、書き込みのあとに始めても録音は失われない。
+3. 書き込みが終わったら、ターミナルでシリアル出力をファイルに保存する。登録モードは画面がタッチされるまで待つので、書き込みのあとに始めても録音は失われない。
 
    ```sh
    tinygo monitor | tee enroll.log
@@ -34,24 +40,18 @@ TinyGo の ESP32-S3 実装にはフラッシュへの書き込みがないため
 
    `tinygo monitor` は端末が必要なので、ターミナルのアプリから実行する。CoreS3 をリセットすると USB の接続が切れて、保存も止まる。
 
-3. 画面の指示に従い、タッチしてから言葉を話す。1 つの言葉につき 3 回録音する。「とうろくおわりモン!」と出たら `Ctrl-C` で `tinygo monitor` を止める。
-4. ログから `assets/templates.bin` を作る。言葉ごとの録音回数と、照合のしきい値が表示される。
+4. 画面の指示に従い、タッチしてから言葉を話す。1 つの言葉につき 3 回録音する。「とうろくおわりモン!」と出たら `Ctrl-C` で `tinygo monitor` を止める。
+5. ログから `assets/templates.bin` を作る。言葉ごとの録音回数と、照合のしきい値が表示される。
 
    ```sh
    go run ./tools/enroll -in enroll.log
    ```
 
-5. もう一度ファームウェアを書き込む。
+6. もう一度ファームウェアを書き込む。
 
    ```sh
    tinygo flash -target esp32s3-generic ./firmware
    ```
-
-登録し直すときは、`assets/templates.bin` を空にしてから 1. の手順を行う。
-
-```sh
-printf 'MTPL\0\0\0\0\0\0' > assets/templates.bin
-```
 
 画面に触れたまま CoreS3 をリセットしても登録モードで起動するが、リセットで USB の接続が切れるため、シリアル出力の保存を始め直す必要がある。
 

@@ -1,0 +1,130 @@
+package test
+
+import (
+	"encoding/binary"
+	"image"
+	"image/color"
+	"testing"
+	"time"
+
+	"github.com/mi-bear/m5stack-monchi/internal/sprite"
+	"github.com/mi-bear/m5stack-monchi/internal/spriteconv"
+)
+
+func TestRGB565(t *testing.T) {
+	cases := []struct {
+		in   color.RGBA
+		want uint16
+	}{
+		{color.RGBA{0, 0, 0, 0xFF}, 0x0000},
+		{color.RGBA{0xFF, 0xFF, 0xFF, 0xFF}, 0xFFFF},
+		{color.RGBA{0xFF, 0, 0, 0xFF}, 0xF800},
+		{color.RGBA{0, 0xFF, 0, 0xFF}, 0x07E0},
+		{color.RGBA{0, 0, 0xFF, 0xFF}, 0x001F},
+	}
+	for _, c := range cases {
+		if got := sprite.RGB565(c.in); got != c.want {
+			t.Errorf("RGB565(%v) = %#04x, want %#04x", c.in, got, c.want)
+		}
+	}
+}
+
+func TestFrameIndexIsContiguous(t *testing.T) {
+	next := 0
+	for a := range sprite.Anim(sprite.NumAnims) {
+		for f := range a.Spec().Frames {
+			if got := sprite.FrameIndex(a, f); got != next {
+				t.Fatalf("FrameIndex(%d, %d) = %d, want %d", a, f, got, next)
+			}
+			next++
+		}
+	}
+	if sprite.TotalFrames() != next {
+		t.Fatalf("TotalFrames() = %d, want %d", sprite.TotalFrames(), next)
+	}
+}
+
+func TestSpecsFitAtlas(t *testing.T) {
+	for a := range sprite.Anim(sprite.NumAnims) {
+		s := a.Spec()
+		if s.Row < 0 || s.Row >= sprite.SheetHeight/sprite.CellHeight || s.Frames < 1 || s.Frames > 8 || s.FrameDuration <= 0 {
+			t.Errorf("anim %d has invalid spec %+v", a, s)
+		}
+	}
+}
+
+func TestPlayerLoops(t *testing.T) {
+	start := time.Unix(0, 0)
+	var p sprite.Player
+	p.Play(sprite.Wave, start)
+	s := sprite.Wave.Spec()
+	cases := []struct {
+		elapsed time.Duration
+		frame   int
+	}{
+		{0, 0},
+		{s.FrameDuration - 1, 0},
+		{s.FrameDuration, 1},
+		{time.Duration(s.Frames) * s.FrameDuration, 0},
+		{-time.Second, 0}, // clock went backwards
+	}
+	for _, c := range cases {
+		want := sprite.FrameIndex(sprite.Wave, c.frame)
+		if got := p.Frame(start.Add(c.elapsed)); got != want {
+			t.Errorf("elapsed %v: frame %d, want %d", c.elapsed, got, want)
+		}
+	}
+	if p.Anim() != sprite.Wave {
+		t.Fatalf("Anim() = %d", p.Anim())
+	}
+}
+
+func TestConvertRejectsWrongSize(t *testing.T) {
+	if _, err := spriteconv.Convert(image.NewNRGBA(image.Rect(0, 0, 10, 10))); err == nil {
+		t.Fatal("no error for a 10x10 sheet")
+	}
+}
+
+func pixelAt(data []byte, frame, x, y int) uint16 {
+	off := frame*sprite.FrameBytes + (y*sprite.Width+x)*sprite.BytesPerPixel
+	return binary.BigEndian.Uint16(data[off:])
+}
+
+func TestConvertBlendsOntoBackground(t *testing.T) {
+	sheet := image.NewNRGBA(image.Rect(0, 0, sprite.SheetWidth, sprite.SheetHeight))
+	// Paint the first idle cell opaque red; leave everything else transparent.
+	for y := range sprite.CellHeight {
+		for x := range sprite.CellWidth {
+			sheet.SetNRGBA(x, y, color.NRGBA{R: 0xFF, A: 0xFF})
+		}
+	}
+	data, err := spriteconv.Convert(sheet)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(data) != sprite.TotalFrames()*sprite.FrameBytes {
+		t.Fatalf("got %d bytes", len(data))
+	}
+	if got := pixelAt(data, 0, sprite.Width/2, sprite.Height/2); got != 0xF800 {
+		t.Errorf("opaque red pixel = %#04x, want 0xF800", got)
+	}
+	bg := sprite.RGB565(sprite.Background)
+	if got := pixelAt(data, 1, 0, 0); got != bg {
+		t.Errorf("transparent pixel = %#04x, want background %#04x", got, bg)
+	}
+}
+
+func TestConvertAveragesHalfTransparent(t *testing.T) {
+	sheet := image.NewNRGBA(image.Rect(0, 0, sprite.SheetWidth, sprite.SheetHeight))
+	for y := range sprite.CellHeight {
+		for x := range sprite.CellWidth {
+			sheet.SetNRGBA(x, y, color.NRGBA{A: 0x80}) // half-transparent black
+		}
+	}
+	data, _ := spriteconv.Convert(sheet)
+	got := pixelAt(data, 0, 10, 10)
+	bg := sprite.RGB565(sprite.Background)
+	if got == bg || got == 0 {
+		t.Fatalf("half-transparent pixel = %#04x, want a blend of black and background", got)
+	}
+}
