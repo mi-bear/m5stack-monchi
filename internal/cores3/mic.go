@@ -101,6 +101,15 @@ func (b *Board) NewMic(sampleRateHz uint32) (*Mic, error) {
 	return &Mic{i2s: i2s}, nil
 }
 
+// Discard drops the samples that arrived while nobody was reading, so that
+// the next Read starts with sound from now. When its buffers are full,
+// TinyGo keeps the oldest 32 ms and drops newer samples, so without this a
+// recording would begin with sound from before the screen was touched.
+func (m *Mic) Discard() {
+	m.i2s.Enable(false)
+	m.i2s.Enable(true)
+}
+
 // Read fills dst with mono samples, averaging the two microphones.
 // len(dst) must be a multiple of stereoBlockFrames.
 func (m *Mic) Read(dst []int16) error {

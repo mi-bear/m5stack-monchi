@@ -146,6 +146,7 @@ func (a *app) listen() voice.Features {
 // full. The sprite is not animated meanwhile: an LCD update takes longer
 // than the I2S buffers last, and samples would be dropped.
 func (a *app) record() ([]int16, error) {
+	a.mic.Discard()
 	samples, err := voice.Capture(a.recording, a.mic.Read)
 	if err != nil {
 		return nil, err
