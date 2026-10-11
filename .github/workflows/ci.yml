@@ -18,7 +18,11 @@ jobs:
 
   firmware:
     runs-on: ubuntu-latest
-    container: tinygo/tinygo:0.43.0
+    container:
+      image: tinygo/tinygo:0.43.0
+      # The image runs as a non-root user, which cannot write the files
+      # that actions/checkout shares with the runner.
+      options: --user root
     steps:
       - uses: actions/checkout@v4
       - run: tinygo build -target esp32s3-generic -size short -o monchi.bin ./firmware
