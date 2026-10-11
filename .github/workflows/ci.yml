@@ -25,4 +25,7 @@ jobs:
       options: --user root
     steps:
       - uses: actions/checkout@v4
+      # Go stamps VCS info into the build, and git refuses to read a
+      # checkout owned by another user without this.
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: tinygo build -target esp32s3-generic -size short -o monchi.bin ./firmware
