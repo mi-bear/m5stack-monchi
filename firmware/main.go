@@ -3,9 +3,13 @@
 // Command firmware runs lavender Monchi on the M5Stack CoreS3-Lite.
 //
 // Tap the screen and say one of the enrolled phrases; Monchi answers with
-// an animation and a speech bubble. When no phrases are enrolled yet, or the
-// screen is held during boot, the firmware starts in enrollment mode and
-// prints the recorded templates over USB serial (see tools/enroll).
+// an animation and a speech bubble. When some phrases in phrases.json have
+// no templates yet, the firmware starts in enrollment mode for just those
+// phrases and prints the recordings over USB serial (see tools/enroll).
+//
+// Holding the screen during boot cannot trigger anything: the touch
+// controller takes a finger that is already there as its baseline and does
+// not report it.
 package main
 
 import (
@@ -56,9 +60,8 @@ func main() {
 	if err != nil {
 		halt(err)
 	}
-	holding, _ := a.board.Touched()
-	if a.templates.Len() == 0 || holding {
-		a.enroll()
+	if missing := dialogue.Missing(a.templates.Keys()); len(missing) > 0 {
+		a.enroll(missing)
 	}
 	a.converse()
 }

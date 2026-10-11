@@ -1,11 +1,13 @@
 package test
 
 import (
+	"iter"
+	"slices"
 	"strings"
 	"testing"
-	"unicode/utf8"
 
 	"github.com/mi-bear/m5stack-monchi/internal/dialogue"
+	"github.com/mi-bear/m5stack-monchi/internal/screentext"
 	"github.com/mi-bear/m5stack-monchi/internal/sprite"
 )
 
@@ -28,24 +30,52 @@ func TestPhraseKeysAreUniqueASCII(t *testing.T) {
 }
 
 func TestTextsFitBubble(t *testing.T) {
-	const maxLines = 3
 	for _, text := range dialogue.Texts() {
-		lines := strings.Split(text, "\n")
-		if len(lines) > maxLines {
-			t.Errorf("%q has %d lines", text, len(lines))
-		}
-		for _, line := range lines {
-			if n := utf8.RuneCountInString(line); n > dialogue.MaxLineRunes {
-				t.Errorf("%q has a line of %d runes", text, n)
-			}
+		if err := screentext.Check(text); err != nil {
+			t.Errorf("%q: %v", text, err)
 		}
 	}
 }
 
+// TestMissing builds its cases from dialogue.Phrases, so that it keeps
+// passing when words are added to phrases.json.
+func TestMissing(t *testing.T) {
+	all := keysOf(dialogue.Phrases)
+	if len(all) < 3 {
+		t.Skip("needs at least 3 phrases")
+	}
+	first, last := all[0], all[len(all)-1]
+	// Every key but the first and last, one of them twice, and a key that
+	// is no longer in phrases.json.
+	someEnrolled := append(slices.Clone(all[1:len(all)-1]), all[1], "old_word")
+	cases := []struct {
+		name     string
+		enrolled iter.Seq[string]
+		want     []string
+	}{
+		{"none enrolled", slices.Values([]string(nil)), all},
+		{"all enrolled", slices.Values(all), nil},
+		{"first and last missing", slices.Values(someEnrolled), []string{first, last}},
+	}
+	for _, c := range cases {
+		if got := keysOf(dialogue.Missing(c.enrolled)); !slices.Equal(got, c.want) {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+func keysOf(phrases []dialogue.Phrase) []string {
+	var keys []string
+	for _, p := range phrases {
+		keys = append(keys, p.Key)
+	}
+	return keys
+}
+
 func TestRespondKnownKey(t *testing.T) {
 	var c dialogue.Conversation
-	want, _ := dialogue.Lookup("ohayo")
-	if got := c.Respond("ohayo", true); got != want.Reply {
+	want := dialogue.Phrases[0]
+	if got := c.Respond(want.Key, true); got != want.Reply {
 		t.Fatalf("got %+v, want %+v", got, want.Reply)
 	}
 }
@@ -56,9 +86,9 @@ func TestRespondFallsBackToFillers(t *testing.T) {
 		key      string
 		accepted bool
 	}{
-		{"ohayo", false},  // recognized but too far
-		{"unknown", true}, // key not in Phrases
-		{"", false},       // nothing heard
+		{dialogue.Phrases[0].Key, false}, // recognized but too far
+		{"unknown", true},                // key not in Phrases
+		{"", false},                      // nothing heard
 	}
 	var prev dialogue.Reply
 	for _, tc := range cases {
@@ -80,7 +110,7 @@ func TestLookupUnknown(t *testing.T) {
 }
 
 func TestEnrollPrompt(t *testing.T) {
-	got := dialogue.EnrollPrompt(dialogue.Phrases[0], 2)
+	got := screentext.EnrollPrompt("おはよう", 2)
 	want := "「おはよう」って\nいってモン (2/3)"
 	if got != want {
 		t.Fatalf("got %q, want %q", got, want)

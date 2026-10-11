@@ -1,20 +1,16 @@
 // Package dialogue holds what Monchi can hear and how it answers.
 //
 // Every string shown on screen is listed here, because the Japanese font is
-// generated from exactly these characters (see tools/fontstrings).
+// generated from exactly these characters (see tools/fontstrings). The
+// phrases themselves are in phrases.json (see generate.go).
 package dialogue
 
 import (
-	"fmt"
+	"iter"
 
+	"github.com/mi-bear/m5stack-monchi/internal/screentext"
 	"github.com/mi-bear/m5stack-monchi/internal/sprite"
 )
-
-// MaxLineRunes is how many full-width characters fit on one bubble line.
-const MaxLineRunes = 14
-
-// EnrollTakes is how many recordings are made for each phrase.
-const EnrollTakes = 3
 
 // Screen messages outside of replies.
 const (
@@ -39,17 +35,6 @@ type Reply struct {
 	Anim sprite.Anim
 }
 
-var Phrases = []Phrase{
-	{Key: "ohayo", Words: "おはよう", Reply: Reply{"おはようモン!\nきょうもがんばるモン", sprite.HandsUp}},
-	{Key: "konnichiwa", Words: "こんにちは", Reply: Reply{"こんにちはモン!\nあえてうれしいモン", sprite.Wave}},
-	{Key: "oyasumi", Words: "おやすみ", Reply: Reply{"おやすみモン…\nいいゆめみるモン", sprite.Sleep}},
-	{Key: "arigato", Words: "ありがとう", Reply: Reply{"どういたしましてモン!", sprite.Jump}},
-	{Key: "kawaii", Words: "かわいいね", Reply: Reply{"えへへ、てれるモン", sprite.Jump}},
-	{Key: "genki", Words: "げんき?", Reply: Reply{"げんきいっぱいモン!", sprite.HandsUp}},
-	{Key: "nanishiteru", Words: "なにしてるの?", Reply: Reply{"コードをかいてたモン", sprite.Laptop}},
-	{Key: "monchi", Words: "モンチ", Reply: Reply{"よんだモン?", sprite.Wave}},
-}
-
 // fillers answer anything Monchi could not recognize.
 var fillers = []Reply{
 	{"うんうん、そうなんだモン", sprite.Sit},
@@ -65,6 +50,22 @@ func Lookup(key string) (Phrase, bool) {
 		}
 	}
 	return Phrase{}, false
+}
+
+// Missing returns the phrases that have no key in enrolled, in the order of
+// Phrases.
+func Missing(enrolled iter.Seq[string]) []Phrase {
+	have := map[string]bool{}
+	for key := range enrolled {
+		have[key] = true
+	}
+	var missing []Phrase
+	for _, p := range Phrases {
+		if !have[p.Key] {
+			missing = append(missing, p)
+		}
+	}
+	return missing
 }
 
 // Conversation picks replies. Fillers rotate so the same one is not
@@ -86,18 +87,13 @@ func (c *Conversation) Respond(key string, accepted bool) Reply {
 	return r
 }
 
-// EnrollPrompt asks the user to say p, for take (1-based) of EnrollTakes.
-func EnrollPrompt(p Phrase, take int) string {
-	return fmt.Sprintf("「%s」って\nいってモン (%d/%d)", p.Words, take, EnrollTakes)
-}
-
 // Texts returns every string the firmware can show.
 func Texts() []string {
 	texts := []string{PromptText, ListeningText, ThinkingText, NoTemplatesText, EnrollDoneText, RetryText}
 	for _, p := range Phrases {
 		texts = append(texts, p.Reply.Text)
-		for take := 1; take <= EnrollTakes; take++ {
-			texts = append(texts, EnrollPrompt(p, take))
+		for take := 1; take <= screentext.EnrollTakes; take++ {
+			texts = append(texts, screentext.EnrollPrompt(p.Words, take))
 		}
 	}
 	for _, f := range fillers {

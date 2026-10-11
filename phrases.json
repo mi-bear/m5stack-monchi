@@ -1,0 +1,50 @@
+[
+  {
+    "key": "ohayo",
+    "words": "おはよう",
+    "reply": "おはようモン!\nきょうもがんばるモン",
+    "anim": "handsup"
+  },
+  {
+    "key": "konnichiwa",
+    "words": "こんにちは",
+    "reply": "こんにちはモン!\nあえてうれしいモン",
+    "anim": "wave"
+  },
+  {
+    "key": "oyasumi",
+    "words": "おやすみ",
+    "reply": "おやすみモン…\nいいゆめみるモン",
+    "anim": "sleep"
+  },
+  {
+    "key": "arigato",
+    "words": "ありがとう",
+    "reply": "どういたしましてモン!",
+    "anim": "jump"
+  },
+  {
+    "key": "kawaii",
+    "words": "かわいいね",
+    "reply": "えへへ、てれるモン",
+    "anim": "jump"
+  },
+  {
+    "key": "genki",
+    "words": "げんき?",
+    "reply": "げんきいっぱいモン!",
+    "anim": "handsup"
+  },
+  {
+    "key": "nanishiteru",
+    "words": "なにしてるの?",
+    "reply": "コードをかいてたモン",
+    "anim": "laptop"
+  },
+  {
+    "key": "monchi",
+    "words": "モンチ",
+    "reply": "よんだモン?",
+    "anim": "wave"
+  }
+]
