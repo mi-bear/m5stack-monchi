@@ -3,6 +3,7 @@ package test
 import (
 	"errors"
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/mi-bear/m5stack-monchi/internal/voice"
@@ -319,6 +320,58 @@ func TestTemplateSetRoundTrip(t *testing.T) {
 	}
 	if i != len(templates) {
 		t.Fatalf("iterated %d templates", i)
+	}
+}
+
+func TestTemplateSetKeysAndTemplates(t *testing.T) {
+	templates := sampleTemplates(t)
+	data, err := voice.EncodeSet(templates, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := voice.ParseTemplateSet(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := slices.Collect(set.Keys()); !slices.Equal(got, []string{"up", "up", "down", "down"}) {
+		t.Fatalf("Keys = %v", got)
+	}
+	decoded := set.Templates()
+	if len(decoded) != len(templates) {
+		t.Fatalf("Templates returned %d", len(decoded))
+	}
+	for i, d := range decoded {
+		if d.Key != templates[i].Key || voice.Distance(d.Features, templates[i].Features) != 0 {
+			t.Fatalf("template %d differs", i)
+		}
+	}
+	// Templates must not share the scratch buffer between results.
+	if &decoded[0].Features[0] == &decoded[1].Features[0] {
+		t.Fatal("templates share feature memory")
+	}
+}
+
+func TestMerge(t *testing.T) {
+	f := features(t, chirp(300, 900, 300))
+	tpl := func(key string, n int) voice.Template { return voice.Template{Key: key, Features: f[:n]} }
+	base := []voice.Template{tpl("a", 1), tpl("a", 2), tpl("b", 3), tpl("gone", 4)}
+	added := []voice.Template{tpl("b", 5), tpl("c", 6), tpl("unknown", 7)}
+	keep := func(key string) bool { return key != "gone" && key != "unknown" }
+	got := voice.Merge(base, added, keep)
+	type keyLen struct {
+		key string
+		n   int
+	}
+	var summary []keyLen
+	for _, t := range got {
+		summary = append(summary, keyLen{t.Key, len(t.Features)})
+	}
+	want := []keyLen{{"a", 1}, {"a", 2}, {"b", 5}, {"c", 6}}
+	if !slices.Equal(summary, want) {
+		t.Fatalf("got %v, want %v", summary, want)
+	}
+	if got := voice.Merge(nil, nil, keep); len(got) != 0 {
+		t.Fatalf("merging nothing gave %d templates", len(got))
 	}
 }
 

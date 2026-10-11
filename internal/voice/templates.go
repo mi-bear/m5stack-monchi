@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"iter"
 	"math"
+	"slices"
 )
 
 // Binary layout of a template set (little endian):
@@ -137,6 +138,51 @@ func (s TemplateSet) All(scratch Features) iter.Seq2[string, Features] {
 			rest = next
 		}
 	}
+}
+
+// Keys yields the key of every template without decoding features.
+func (s TemplateSet) Keys() iter.Seq[string] {
+	return func(yield func(string) bool) {
+		rest := s.records
+		for range s.count {
+			key, _, _, next, _ := splitRecord(rest)
+			if !yield(key) {
+				return
+			}
+			rest = next
+		}
+	}
+}
+
+// Templates decodes every template into new memory. It is for host tools;
+// the device has too little RAM for it.
+func (s TemplateSet) Templates() []Template {
+	out := make([]Template, 0, s.count)
+	for key, f := range s.All(make(Features, MaxFrames)) {
+		out = append(out, Template{Key: key, Features: slices.Clone(f)})
+	}
+	return out
+}
+
+// Merge returns base with the keys in added replaced by added, and only
+// the templates whose key keep accepts.
+func Merge(base, added []Template, keep func(key string) bool) []Template {
+	replaced := map[string]bool{}
+	for _, t := range added {
+		replaced[t.Key] = true
+	}
+	var out []Template
+	for _, t := range base {
+		if !replaced[t.Key] && keep(t.Key) {
+			out = append(out, t)
+		}
+	}
+	for _, t := range added {
+		if keep(t.Key) {
+			out = append(out, t)
+		}
+	}
+	return out
 }
 
 func splitRecord(data []byte) (key string, frames int, body, rest []byte, err error) {
