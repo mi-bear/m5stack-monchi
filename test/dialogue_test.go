@@ -125,3 +125,12 @@ func TestTextsIncludeEveryReply(t *testing.T) {
 		}
 	}
 }
+
+func TestTextsIncludePoseMessages(t *testing.T) {
+	texts := dialogue.Texts()
+	for _, want := range []string{dialogue.SleepText, dialogue.WalkText} {
+		if !slices.Contains(texts, want) {
+			t.Errorf("Texts() is missing %q", want)
+		}
+	}
+}

@@ -37,14 +37,15 @@ func RGB565(c color.RGBA) uint16 {
 type Anim uint8
 
 const (
-	Idle    Anim = iota // standing (atlas: idle)
-	HandsUp             // both hands up (atlas: waving)
-	Sleep               // sleeping on a pillow (atlas: jumping)
-	Jump                // jumping with joy (atlas: failed)
-	Laptop              // typing on a laptop (atlas: waiting)
-	Wave                // raising one hand (atlas: running)
-	Sit                 // sitting (atlas: review)
-	NumAnims    = iota
+	Idle     Anim = iota // standing (atlas: idle)
+	HandsUp              // both hands up (atlas: waving)
+	Sleep                // sleeping on a pillow (atlas: jumping)
+	Jump                 // jumping with joy (atlas: failed)
+	Laptop               // typing on a laptop (atlas: waiting)
+	Wave                 // raising one hand (atlas: running)
+	Sit                  // sitting (atlas: review)
+	Walk                 // walking to the left (atlas: row 1)
+	NumAnims = iota
 )
 
 // Spec says where an animation lives in the atlas and how fast it plays.
@@ -62,6 +63,7 @@ var specs = [NumAnims]Spec{
 	Laptop:  {Row: 6, Frames: 6, FrameDuration: 150 * time.Millisecond},
 	Wave:    {Row: 7, Frames: 6, FrameDuration: 160 * time.Millisecond},
 	Sit:     {Row: 8, Frames: 6, FrameDuration: 250 * time.Millisecond},
+	Walk:    {Row: 1, Frames: 8, FrameDuration: 120 * time.Millisecond},
 }
 
 // Spec returns the layout and timing of a.
@@ -79,6 +81,17 @@ func FrameIndex(a Anim, frame int) int {
 
 // TotalFrames returns the number of frames in the converted asset.
 func TotalFrames() int { return FrameIndex(NumAnims-1, specs[NumAnims-1].Frames) }
+
+// Mirror flips RGB565 pixels left to right, row by row. The atlas only
+// has Monchi walking to the left, so walking right is drawn mirrored.
+func Mirror(pixels []byte, width int) {
+	rowBytes := width * BytesPerPixel
+	for row := 0; row+rowBytes <= len(pixels); row += rowBytes {
+		for l, r := row, row+rowBytes-BytesPerPixel; l < r; l, r = l+BytesPerPixel, r-BytesPerPixel {
+			pixels[l], pixels[l+1], pixels[r], pixels[r+1] = pixels[r], pixels[r+1], pixels[l], pixels[l+1]
+		}
+	}
+}
 
 // Player tracks which frame of the current animation to show.
 type Player struct {

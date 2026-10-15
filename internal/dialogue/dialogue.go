@@ -20,6 +20,8 @@ const (
 	NoTemplatesText = "ことばがまだ\nとうろくされてないモン"
 	EnrollDoneText  = "とうろくおわりモン!\nUSBでMacにおくってモン"
 	RetryText       = "きこえなかったモン\nもういっかい!"
+	SleepText       = "すやすやモン…"
+	WalkText        = "てくてくモン…"
 )
 
 // Phrase is one word the user can say and Monchi's answer to it.
@@ -89,7 +91,7 @@ func (c *Conversation) Respond(key string, accepted bool) Reply {
 
 // Texts returns every string the firmware can show.
 func Texts() []string {
-	texts := []string{PromptText, ListeningText, ThinkingText, NoTemplatesText, EnrollDoneText, RetryText}
+	texts := []string{PromptText, ListeningText, ThinkingText, NoTemplatesText, EnrollDoneText, RetryText, SleepText, WalkText}
 	for _, p := range Phrases {
 		texts = append(texts, p.Reply.Text)
 		for take := 1; take <= screentext.EnrollTakes; take++ {

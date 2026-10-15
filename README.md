@@ -5,6 +5,7 @@ M5Stack CoreS3-Lite で、Codex のペット「ラベンダーモンチ」と声
 - 画面をタッチして話しかけると、登録した言葉を聞き分けて、モンチがアニメーションと吹き出しで返事をする。
 - インターネットには接続しない。音声の照合は CoreS3 の上で MFCC と DTW で行う。
 - 登録していない言葉や聞き取れなかったときは、相づちを返す。
+- 本体を傾けると、モンチが寝たり歩いたりする (「4. 傾ける」)。
 
 話しかけられる言葉と返事は `phrases.json` にある。
 
@@ -45,6 +46,7 @@ M5Stack CoreS3-Lite で、Codex のペット「ラベンダーモンチ」と声
 | `laptop` | パソコンで作業する |
 | `wave` | 片手を上げる |
 | `sit` | 座っている |
+| `walk` | 左を向いて歩く (その場で足踏み) |
 
 書き換えたら、Go のコードとフォントを作り直す。決まりに合わない項目があると、ここでエラーになる。
 
@@ -104,6 +106,28 @@ record: samples <録音したサンプル数> peak rms <最大の音量> min <�
 match: <key> distance: <距離> accepted: <true/false>
 ```
 
+### 4. 傾ける
+
+本体の向きで、モンチの動きが変わる。向きは内蔵の加速度センサー (BMI270) で調べる。
+
+| 本体の向き | モンチ | タッチ |
+|---|---|---|
+| 立てて水平 | 立っている | 会話する |
+| 画面を上 (または下) に向けて置く | 枕で寝る | 反応しない |
+| 立てて右に 20° 以上傾ける | 右に歩く | 反応しない |
+| 立てて左に 20° 以上傾ける | 左に歩く | 反応しない |
+
+- 同じ向きが 0.2 秒続くと、動きが変わる。
+- 歩いて画面の端に着くと、その場で足踏みする。水平に戻すと、その位置で立ち止まる。
+- 会話している間 (録音中と返事の表示中) は、傾けても動きは変わらない。
+- 加速度センサーが起動できなかったときは、シリアルに `imu: <エラー>` を出し、ずっと立っている状態で会話だけできる。
+
+向きが変わるたびに、シリアルに次の 1 行が出力される。`<向き>` は 0 が立てて水平、1 が置いた状態、2 が左、3 が右。
+
+```
+pose: <向き> accel: <X> <Y> <Z>
+```
+
 ## アセットの作り直し
 
 | 対象 | コマンド | 入力 |
@@ -122,14 +146,15 @@ match: <key> distance: <距離> accepted: <true/false>
 go test ./test/...
 ```
 
-`internal/voice`、`internal/dialogue`、`internal/phrasefile`、`internal/screentext`、`internal/sprite`、`internal/spriteconv`、`internal/bubble` はホストの Go でテストする。`internal/cores3` と `firmware` は `tinygo` ビルドタグ付きで、実機でのみ動作を確認できる。
+`internal/voice`、`internal/dialogue`、`internal/phrasefile`、`internal/screentext`、`internal/sprite`、`internal/spriteconv`、`internal/bubble`、`internal/tilt` はホストの Go でテストする。`internal/cores3` と `firmware` は `tinygo` ビルドタグ付きで、実機でのみ動作を確認できる。
 
 ## 構成
 
 | パス | 内容 |
 |---|---|
-| `firmware/` | ファームウェアの `main` パッケージ。待機・録音・照合・返事の状態遷移と登録モード |
-| `internal/cores3/` | CoreS3 の電源 (AXP2101)、IO エキスパンダ (AW9523)、液晶 (ILI9342C)、タッチ (FT6336U)、マイク (ES7210) |
+| `firmware/` | ファームウェアの `main` パッケージ。本体の向きに合わせた動き、待機・録音・照合・返事の状態遷移と登録モード |
+| `internal/cores3/` | CoreS3 の電源 (AXP2101)、IO エキスパンダ (AW9523)、液晶 (ILI9342C)、タッチ (FT6336U)、マイク (ES7210)、加速度センサー (BMI270) |
+| `internal/tilt/` | 加速度から本体の向きを判定する |
 | `internal/voice/` | MFCC、DTW、発話区間の検出、テンプレートの保存形式 |
 | `phrases.json` | 話しかけられる言葉と返事 |
 | `internal/dialogue/` | 言葉と返事 (`phrases.json` から生成)、画面に出す文字列 |
@@ -144,3 +169,4 @@ go test ./test/...
 ## ライセンス
 
 - `assets/source/fonts/MPLUSRounded1c-Medium.ttf` と、それから生成した `assets/font/rounded18.go` は SIL Open Font License 1.1 (`assets/source/fonts/OFL.txt`)。
+- `internal/cores3/bmi270_config.bin` は Bosch Sensortec の [BMI270_SensorAPI](https://github.com/boschsensortec/BMI270_SensorAPI) v2.86.1 の `bmi270_config_file` で、BSD-3-Clause (`internal/cores3/LICENSE.bmi270`)。

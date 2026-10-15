@@ -128,3 +128,43 @@ func TestConvertAveragesHalfTransparent(t *testing.T) {
 		t.Fatalf("half-transparent pixel = %#04x, want a blend of black and background", got)
 	}
 }
+
+func TestMirrorFlipsEachRow(t *testing.T) {
+	const width = 3
+	// Row 0: 0x0102 0x0304 0x0506, row 1: 0x0708 0x090A 0x0B0C.
+	pixels := []byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}
+	sprite.Mirror(pixels, width)
+	want := []byte{5, 6, 3, 4, 1, 2, 11, 12, 9, 10, 7, 8}
+	if string(pixels) != string(want) {
+		t.Fatalf("Mirror = %v, want %v", pixels, want)
+	}
+}
+
+func TestMirrorOddWidthKeepsCenter(t *testing.T) {
+	pixels := []byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10} // one row of 5 pixels
+	sprite.Mirror(pixels, 5)
+	want := []byte{9, 10, 7, 8, 5, 6, 3, 4, 1, 2}
+	if string(pixels) != string(want) {
+		t.Fatalf("Mirror = %v, want %v", pixels, want)
+	}
+}
+
+func TestMirrorTwiceRestoresFrame(t *testing.T) {
+	frame := make([]byte, sprite.FrameBytes)
+	for i := range frame {
+		frame[i] = byte(i * 7)
+	}
+	orig := append([]byte{}, frame...)
+	sprite.Mirror(frame, sprite.Width)
+	if string(frame) == string(orig) {
+		t.Fatal("Mirror did not change an asymmetric frame")
+	}
+	sprite.Mirror(frame, sprite.Width)
+	if string(frame) != string(orig) {
+		t.Fatal("Mirror twice did not restore the frame")
+	}
+}
+
+func TestMirrorEmpty(t *testing.T) {
+	sprite.Mirror(nil, sprite.Width) // must not panic
+}
