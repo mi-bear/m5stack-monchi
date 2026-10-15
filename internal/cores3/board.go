@@ -1,8 +1,8 @@
 //go:build tinygo
 
 // Package cores3 brings up the M5Stack CoreS3 / CoreS3-Lite peripherals:
-// power (AXP2101), IO expander (AW9523), LCD (ILI9342C), touch (FT6336U)
-// and microphone (ES7210).
+// power (AXP2101), IO expander (AW9523), LCD (ILI9342C), touch (FT6336U),
+// microphone (ES7210) and accelerometer (BMI270).
 //
 // TinyGo has no board definition for the CoreS3, so pins and register
 // values are ported from M5GFX (src/M5GFX.cpp, CoreS3 autodetect) and
