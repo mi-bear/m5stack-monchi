@@ -136,7 +136,7 @@ pose: <向き> accel: <X> <Y> <Z>
 
 | 対象 | コマンド | 入力 |
 |---|---|---|
-| スプライト (`assets/sprites.bin`) | `go run ./tools/spritegen` | `assets/source/spritesheet.png` (Codex v2 ペットのアトラス)、`assets/source/beer-cheers.png`、`assets/source/beer-drink.png` (どちらも 192x208 のコマが横に 8 つ) |
+| スプライト (`assets/sprites.bin`) | `go run ./tools/spritegen` | `assets/source/spritesheet.png` (Codex v2 ペットのアトラス)、`assets/source/beer-cheers-v2.png`、`assets/source/beer-drink-v2.png` (どちらも 192x208 のコマが横に 8 つ) |
 | 言葉 (`internal/dialogue/phrases_gen.go`) | `go generate ./internal/dialogue` | `phrases.json` |
 | フォント (`assets/font/rounded18.go`) | `go generate ./assets/font` | `internal/dialogue` の全文字列と `assets/source/fonts/MPLUSRounded1c-Medium.ttf` |
 

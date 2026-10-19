@@ -48,8 +48,8 @@ var sheets = [NumSheets]struct {
 	rows int
 }{
 	Atlas:      {"spritesheet.png", 11},
-	BeerCheers: {"beer-cheers.png", 1},
-	BeerDrink:  {"beer-drink.png", 1},
+	BeerCheers: {"beer-cheers-v2.png", 1},
+	BeerDrink:  {"beer-drink-v2.png", 1},
 }
 
 // File returns the file name of s in assets/source.

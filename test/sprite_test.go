@@ -103,16 +103,16 @@ func paintCell(sheet image.Image, row, col int, c color.NRGBA) {
 func TestConvertRejectsWrongSize(t *testing.T) {
 	sheets := blankSheets()
 	sheets[sprite.BeerDrink] = image.NewNRGBA(image.Rect(0, 0, 10, 10))
-	if _, err := spriteconv.Convert(sheets); err == nil || !strings.Contains(err.Error(), "beer-drink.png") {
-		t.Fatalf("err = %v, want one naming beer-drink.png", err)
+	if _, err := spriteconv.Convert(sheets); err == nil || !strings.Contains(err.Error(), sprite.BeerDrink.File()) {
+		t.Fatalf("err = %v, want one naming %s", err, sprite.BeerDrink.File())
 	}
 }
 
 func TestConvertRejectsMissingSheet(t *testing.T) {
 	sheets := blankSheets()
 	sheets[sprite.BeerCheers] = nil
-	if _, err := spriteconv.Convert(sheets); err == nil || !strings.Contains(err.Error(), "beer-cheers.png") {
-		t.Fatalf("err = %v, want one naming beer-cheers.png", err)
+	if _, err := spriteconv.Convert(sheets); err == nil || !strings.Contains(err.Error(), sprite.BeerCheers.File()) {
+		t.Fatalf("err = %v, want one naming %s", err, sprite.BeerCheers.File())
 	}
 }
 
