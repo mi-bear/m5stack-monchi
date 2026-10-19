@@ -1,9 +1,10 @@
 // Package sprite describes which lavender Monchi animations the firmware
 // uses and how they are laid out in the converted sprite asset.
 //
-// Row numbers follow the Codex v2 pet atlas (8 columns x 11 rows of
+// Most rows come from the Codex v2 pet atlas (8 columns x 11 rows of
 // 192x208 cells). The atlas state names do not match what this pet's art
-// shows, so the animations here are named after the art.
+// shows, so the animations here are named after the art. The beer
+// animations come from separate one-row sheets with the same cell size.
 package sprite
 
 import (
@@ -12,10 +13,9 @@ import (
 )
 
 const (
-	CellWidth   = 192
-	CellHeight  = 208
-	SheetWidth  = CellWidth * 8
-	SheetHeight = CellHeight * 11
+	CellWidth  = 192
+	CellHeight = 208
+	SheetWidth = CellWidth * 8
 
 	// Width and Height are the on-screen size: 0.75x of a cell, which
 	// leaves room for the speech bubble below on the 320x240 panel.
@@ -33,6 +33,31 @@ func RGB565(c color.RGBA) uint16 {
 	return uint16(c.R>>3)<<11 | uint16(c.G>>2)<<5 | uint16(c.B>>3)
 }
 
+// Sheet identifies one source image in assets/source.
+type Sheet uint8
+
+const (
+	Atlas      Sheet = iota // the Codex v2 pet atlas
+	BeerCheers              // raising a beer mug
+	BeerDrink               // gulping beer
+	NumSheets  = iota
+)
+
+var sheets = [NumSheets]struct {
+	file string
+	rows int
+}{
+	Atlas:      {"spritesheet.png", 11},
+	BeerCheers: {"beer-cheers.png", 1},
+	BeerDrink:  {"beer-drink.png", 1},
+}
+
+// File returns the file name of s in assets/source.
+func (s Sheet) File() string { return sheets[s].file }
+
+// Height returns the height of s in pixels. Every sheet is SheetWidth wide.
+func (s Sheet) Height() int { return sheets[s].rows * CellHeight }
+
 // Anim identifies one animation.
 type Anim uint8
 
@@ -45,11 +70,15 @@ const (
 	Wave                 // raising one hand (atlas: running)
 	Sit                  // sitting (atlas: review)
 	Walk                 // walking to the left (atlas: row 1)
+	Cheers               // raising a beer mug for a toast
+	Drink                // gulping beer
 	NumAnims = iota
 )
 
-// Spec says where an animation lives in the atlas and how fast it plays.
+// Spec says where an animation lives in the source sheets and how fast it
+// plays.
 type Spec struct {
+	Sheet         Sheet
 	Row           int
 	Frames        int
 	FrameDuration time.Duration
@@ -64,6 +93,8 @@ var specs = [NumAnims]Spec{
 	Wave:    {Row: 7, Frames: 6, FrameDuration: 160 * time.Millisecond},
 	Sit:     {Row: 8, Frames: 6, FrameDuration: 250 * time.Millisecond},
 	Walk:    {Row: 1, Frames: 8, FrameDuration: 120 * time.Millisecond},
+	Cheers:  {Sheet: BeerCheers, Row: 0, Frames: 8, FrameDuration: 150 * time.Millisecond},
+	Drink:   {Sheet: BeerDrink, Row: 0, Frames: 8, FrameDuration: 180 * time.Millisecond},
 }
 
 // Spec returns the layout and timing of a.

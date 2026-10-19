@@ -46,5 +46,35 @@
     "words": "モンチ",
     "reply": "よんだモン?",
     "anim": "wave"
+  },
+  {
+    "key": "kanpai",
+    "words": "かんぱい",
+    "reply": "かんぱーいモン!\nきょうもおつかれモン",
+    "anim": "cheers"
+  },
+  {
+    "key": "kanpaai",
+    "words": "かんぱーい",
+    "reply": "かんぱーいモン!\nきょうもおつかれモン",
+    "anim": "cheers"
+  },
+  {
+    "key": "cheers",
+    "words": "Cheers!",
+    "reply": "かんぱーいモン!\nきょうもおつかれモン",
+    "anim": "cheers"
+  },
+  {
+    "key": "nodokawaita",
+    "words": "のどが渇いた",
+    "reply": "ビールのむモン!\nごくごく…ぷはーっモン",
+    "anim": "drink"
+  },
+  {
+    "key": "nodokawaitane",
+    "words": "のどが渇いたねぇ",
+    "reply": "ビールのむモン!\nごくごく…ぷはーっモン",
+    "anim": "drink"
   }
 ]

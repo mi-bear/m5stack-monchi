@@ -1,4 +1,4 @@
-// Package spriteconv converts the Codex pet atlas into the raw RGB565 frames
+// Package spriteconv converts the source sprite sheets into the raw RGB565 frames
 // that the firmware sends to the LCD. It runs on the host only.
 package spriteconv
 
@@ -14,24 +14,38 @@ import (
 const maxChannel = 0xFFFF
 
 // Convert scales every frame listed in package sprite and returns them
-// concatenated as big-endian RGB565, in sprite.FrameIndex order.
-func Convert(sheet image.Image) ([]byte, error) {
-	b := sheet.Bounds()
-	if b.Dx() != sprite.SheetWidth || b.Dy() != sprite.SheetHeight {
-		return nil, fmt.Errorf("spriteconv: sheet is %dx%d, want %dx%d",
-			b.Dx(), b.Dy(), sprite.SheetWidth, sprite.SheetHeight)
+// concatenated as big-endian RGB565, in sprite.FrameIndex order. sheets
+// holds the source images, indexed by sprite.Sheet.
+func Convert(sheets [sprite.NumSheets]image.Image) ([]byte, error) {
+	for s, img := range sheets {
+		if err := checkSize(sprite.Sheet(s), img); err != nil {
+			return nil, err
+		}
 	}
 	xWeights := boxWeights(sprite.CellWidth, sprite.Width)
 	yWeights := boxWeights(sprite.CellHeight, sprite.Height)
 	out := make([]byte, 0, sprite.TotalFrames()*sprite.FrameBytes)
 	for a := range sprite.Anim(sprite.NumAnims) {
 		spec := a.Spec()
+		sheet := sheets[spec.Sheet]
 		for frame := range spec.Frames {
-			origin := b.Min.Add(image.Pt(frame*sprite.CellWidth, spec.Row*sprite.CellHeight))
+			origin := sheet.Bounds().Min.Add(image.Pt(frame*sprite.CellWidth, spec.Row*sprite.CellHeight))
 			out = appendCell(out, sheet, origin, xWeights, yWeights)
 		}
 	}
 	return out, nil
+}
+
+func checkSize(s sprite.Sheet, img image.Image) error {
+	if img == nil {
+		return fmt.Errorf("spriteconv: sheet %s is missing", s.File())
+	}
+	b := img.Bounds()
+	if b.Dx() != sprite.SheetWidth || b.Dy() != s.Height() {
+		return fmt.Errorf("spriteconv: sheet %s is %dx%d, want %dx%d",
+			s.File(), b.Dx(), b.Dy(), sprite.SheetWidth, s.Height())
+	}
+	return nil
 }
 
 type contribution struct {

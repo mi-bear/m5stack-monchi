@@ -1,36 +1,39 @@
-// Command spritegen converts the lavender Monchi atlas into assets/sprites.bin.
+// Command spritegen converts the lavender Monchi sprite sheets into
+// assets/sprites.bin.
 package main
 
 import (
 	"flag"
 	"fmt"
+	"image"
 	"image/png"
 	"log"
 	"os"
+	"path/filepath"
 
+	"github.com/mi-bear/m5stack-monchi/internal/sprite"
 	"github.com/mi-bear/m5stack-monchi/internal/spriteconv"
 )
 
 func main() {
-	in := flag.String("in", "assets/source/spritesheet.png", "Codex v2 pet atlas (PNG)")
+	dir := flag.String("dir", "assets/source", "directory of the sprite sheets (PNG)")
 	out := flag.String("out", "assets/sprites.bin", "output file")
 	flag.Parse()
-	if err := run(*in, *out); err != nil {
+	if err := run(*dir, *out); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(inPath, outPath string) error {
-	f, err := os.Open(inPath)
-	if err != nil {
-		return fmt.Errorf("open atlas: %w", err)
+func run(dir, outPath string) error {
+	var sheets [sprite.NumSheets]image.Image
+	for s := range sprite.Sheet(sprite.NumSheets) {
+		img, err := decodePNG(filepath.Join(dir, s.File()))
+		if err != nil {
+			return err
+		}
+		sheets[s] = img
 	}
-	defer f.Close()
-	sheet, err := png.Decode(f)
-	if err != nil {
-		return fmt.Errorf("decode atlas %s: %w", inPath, err)
-	}
-	frames, err := spriteconv.Convert(sheet)
+	frames, err := spriteconv.Convert(sheets)
 	if err != nil {
 		return err
 	}
@@ -43,4 +46,17 @@ func run(inPath, outPath string) error {
 	}
 	fmt.Printf("wrote %s (%d bytes)\n", outPath, len(data))
 	return nil
+}
+
+func decodePNG(path string) (image.Image, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("open sheet: %w", err)
+	}
+	defer f.Close()
+	img, err := png.Decode(f)
+	if err != nil {
+		return nil, fmt.Errorf("decode sheet %s: %w", path, err)
+	}
+	return img, nil
 }
