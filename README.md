@@ -47,6 +47,10 @@ M5Stack CoreS3-Lite で、Codex のペット「ラベンダーモンチ」と声
 | `wave` | 片手を上げる |
 | `sit` | 座っている |
 | `walk` | 左を向いて歩く (その場で足踏み) |
+| `cheers` | ビールのジョッキを掲げて乾杯する |
+| `drink` | ビールをごくごく飲む |
+
+声の照合は言い方ごとに行う。いくつかの言い方に同じ返事をさせるときは、言い方ごとに `key` を分けて項目を足し、`reply` と `anim` をそろえる (例: `kanpai`、`kanpaai`、`cheers`)。
 
 書き換えたら、Go のコードとフォントを作り直す。決まりに合わない項目があると、ここでエラーになる。
 
@@ -132,7 +136,7 @@ pose: <向き> accel: <X> <Y> <Z>
 
 | 対象 | コマンド | 入力 |
 |---|---|---|
-| スプライト (`assets/sprites.bin`) | `go run ./tools/spritegen` | `assets/source/spritesheet.png` (Codex v2 ペットのアトラス) |
+| スプライト (`assets/sprites.bin`) | `go run ./tools/spritegen` | `assets/source/spritesheet.png` (Codex v2 ペットのアトラス)、`assets/source/beer-cheers-v2.png`、`assets/source/beer-drink-v2.png` (どちらも 192x208 のコマが横に 8 つ) |
 | 言葉 (`internal/dialogue/phrases_gen.go`) | `go generate ./internal/dialogue` | `phrases.json` |
 | フォント (`assets/font/rounded18.go`) | `go generate ./assets/font` | `internal/dialogue` の全文字列と `assets/source/fonts/MPLUSRounded1c-Medium.ttf` |
 

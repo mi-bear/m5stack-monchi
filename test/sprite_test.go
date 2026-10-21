@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"image"
 	"image/color"
+	"strings"
 	"testing"
 	"time"
 
@@ -44,10 +45,11 @@ func TestFrameIndexIsContiguous(t *testing.T) {
 	}
 }
 
-func TestSpecsFitAtlas(t *testing.T) {
+func TestSpecsFitSheets(t *testing.T) {
 	for a := range sprite.Anim(sprite.NumAnims) {
 		s := a.Spec()
-		if s.Row < 0 || s.Row >= sprite.SheetHeight/sprite.CellHeight || s.Frames < 1 || s.Frames > 8 || s.FrameDuration <= 0 {
+		if s.Sheet >= sprite.NumSheets || s.Row < 0 || s.Row >= s.Sheet.Height()/sprite.CellHeight ||
+			s.Frames < 1 || s.Frames > 8 || s.FrameDuration <= 0 {
 			t.Errorf("anim %d has invalid spec %+v", a, s)
 		}
 	}
@@ -79,9 +81,48 @@ func TestPlayerLoops(t *testing.T) {
 	}
 }
 
+// blankSheets returns transparent sheets of the right size.
+func blankSheets() [sprite.NumSheets]image.Image {
+	var sheets [sprite.NumSheets]image.Image
+	for s := range sprite.Sheet(sprite.NumSheets) {
+		sheets[s] = image.NewNRGBA(image.Rect(0, 0, sprite.SheetWidth, s.Height()))
+	}
+	return sheets
+}
+
+// paintCell fills one cell of sheet with c.
+func paintCell(sheet image.Image, row, col int, c color.NRGBA) {
+	img := sheet.(*image.NRGBA)
+	for y := range sprite.CellHeight {
+		for x := range sprite.CellWidth {
+			img.SetNRGBA(col*sprite.CellWidth+x, row*sprite.CellHeight+y, c)
+		}
+	}
+}
+
 func TestConvertRejectsWrongSize(t *testing.T) {
-	if _, err := spriteconv.Convert(image.NewNRGBA(image.Rect(0, 0, 10, 10))); err == nil {
-		t.Fatal("no error for a 10x10 sheet")
+	sheets := blankSheets()
+	sheets[sprite.BeerDrink] = image.NewNRGBA(image.Rect(0, 0, 10, 10))
+	if _, err := spriteconv.Convert(sheets); err == nil || !strings.Contains(err.Error(), sprite.BeerDrink.File()) {
+		t.Fatalf("err = %v, want one naming %s", err, sprite.BeerDrink.File())
+	}
+}
+
+func TestConvertRejectsMissingSheet(t *testing.T) {
+	sheets := blankSheets()
+	sheets[sprite.BeerCheers] = nil
+	if _, err := spriteconv.Convert(sheets); err == nil || !strings.Contains(err.Error(), sprite.BeerCheers.File()) {
+		t.Fatalf("err = %v, want one naming %s", err, sprite.BeerCheers.File())
+	}
+}
+
+func TestSheetFilesAreDistinct(t *testing.T) {
+	seen := map[string]bool{}
+	for s := range sprite.Sheet(sprite.NumSheets) {
+		if s.File() == "" || seen[s.File()] {
+			t.Errorf("sheet %d has file %q", s, s.File())
+		}
+		seen[s.File()] = true
 	}
 }
 
@@ -91,14 +132,10 @@ func pixelAt(data []byte, frame, x, y int) uint16 {
 }
 
 func TestConvertBlendsOntoBackground(t *testing.T) {
-	sheet := image.NewNRGBA(image.Rect(0, 0, sprite.SheetWidth, sprite.SheetHeight))
+	sheets := blankSheets()
 	// Paint the first idle cell opaque red; leave everything else transparent.
-	for y := range sprite.CellHeight {
-		for x := range sprite.CellWidth {
-			sheet.SetNRGBA(x, y, color.NRGBA{R: 0xFF, A: 0xFF})
-		}
-	}
-	data, err := spriteconv.Convert(sheet)
+	paintCell(sheets[sprite.Atlas], 0, 0, color.NRGBA{R: 0xFF, A: 0xFF})
+	data, err := spriteconv.Convert(sheets)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,17 +152,37 @@ func TestConvertBlendsOntoBackground(t *testing.T) {
 }
 
 func TestConvertAveragesHalfTransparent(t *testing.T) {
-	sheet := image.NewNRGBA(image.Rect(0, 0, sprite.SheetWidth, sprite.SheetHeight))
-	for y := range sprite.CellHeight {
-		for x := range sprite.CellWidth {
-			sheet.SetNRGBA(x, y, color.NRGBA{A: 0x80}) // half-transparent black
-		}
-	}
-	data, _ := spriteconv.Convert(sheet)
+	sheets := blankSheets()
+	paintCell(sheets[sprite.Atlas], 0, 0, color.NRGBA{A: 0x80}) // half-transparent black
+	data, _ := spriteconv.Convert(sheets)
 	got := pixelAt(data, 0, 10, 10)
 	bg := sprite.RGB565(sprite.Background)
 	if got == bg || got == 0 {
 		t.Fatalf("half-transparent pixel = %#04x, want a blend of black and background", got)
+	}
+}
+
+func TestConvertReadsEachAnimFromItsSheet(t *testing.T) {
+	sheets := blankSheets()
+	paintCell(sheets[sprite.BeerCheers], 0, 1, color.NRGBA{G: 0xFF, A: 0xFF})
+	paintCell(sheets[sprite.BeerDrink], 0, 7, color.NRGBA{B: 0xFF, A: 0xFF})
+	data, err := spriteconv.Convert(sheets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		frame int
+		want  uint16
+	}{
+		{sprite.FrameIndex(sprite.Cheers, 1), 0x07E0},
+		{sprite.FrameIndex(sprite.Drink, 7), 0x001F},
+		{sprite.FrameIndex(sprite.Cheers, 0), sprite.RGB565(sprite.Background)},
+		{sprite.FrameIndex(sprite.Idle, 1), sprite.RGB565(sprite.Background)},
+	}
+	for _, c := range cases {
+		if got := pixelAt(data, c.frame, sprite.Width/2, sprite.Height/2); got != c.want {
+			t.Errorf("frame %d: pixel = %#04x, want %#04x", c.frame, got, c.want)
+		}
 	}
 }
 

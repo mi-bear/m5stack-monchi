@@ -34,6 +34,8 @@ var AnimIdents = map[string]string{
 	"wave":    "Wave",
 	"sit":     "Sit",
 	"walk":    "Walk",
+	"cheers":  "Cheers",
+	"drink":   "Drink",
 }
 
 const maxKeyLen = 32

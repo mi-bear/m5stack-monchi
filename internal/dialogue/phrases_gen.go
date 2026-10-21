@@ -14,4 +14,9 @@ var Phrases = []Phrase{
 	{Key: "genki", Words: "げんき?", Reply: Reply{Text: "げんきいっぱいモン!", Anim: sprite.HandsUp}},
 	{Key: "nanishiteru", Words: "なにしてるの?", Reply: Reply{Text: "コードをかいてたモン", Anim: sprite.Laptop}},
 	{Key: "monchi", Words: "モンチ", Reply: Reply{Text: "よんだモン?", Anim: sprite.Wave}},
+	{Key: "kanpai", Words: "かんぱい", Reply: Reply{Text: "かんぱーいモン!\nきょうもおつかれモン", Anim: sprite.Cheers}},
+	{Key: "kanpaai", Words: "かんぱーい", Reply: Reply{Text: "かんぱーいモン!\nきょうもおつかれモン", Anim: sprite.Cheers}},
+	{Key: "cheers", Words: "Cheers!", Reply: Reply{Text: "かんぱーいモン!\nきょうもおつかれモン", Anim: sprite.Cheers}},
+	{Key: "nodokawaita", Words: "のどが渇いた", Reply: Reply{Text: "ビールのむモン!\nごくごく…ぷはーっモン", Anim: sprite.Drink}},
+	{Key: "nodokawaitane", Words: "のどが渇いたねぇ", Reply: Reply{Text: "ビールのむモン!\nごくごく…ぷはーっモン", Anim: sprite.Drink}},
 }
