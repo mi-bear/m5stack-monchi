@@ -1,3 +1,6 @@
+// Package voice finds where speech starts and ends in a recording.
+//
+// The code runs both on the CoreS3 (TinyGo) and on the host.
 package voice
 
 import (
@@ -6,6 +9,9 @@ import (
 )
 
 const (
+	SampleRateHz = 16000
+	FrameShift   = 160 // 10 ms at 16 kHz
+
 	// MinSpeechRMS is the int16 RMS level that counts as speech. It depends
 	// on the microphone gain and must be tuned on the device.
 	MinSpeechRMS = 400

@@ -1,6 +1,4 @@
-// Package screentext holds the rules for text in the speech bubble. It
-// imports nothing from this module, so that tools/phrasegen can check
-// phrases.json even when the generated code is missing or broken.
+// Package screentext holds the rules for text in the speech bubble.
 package screentext
 
 import (
@@ -14,9 +12,6 @@ const (
 	MaxLineRunes = 14
 	// MaxLines is how many lines fit in the bubble.
 	MaxLines = 3
-	// EnrollTakes is how many recordings are made for each phrase. It is
-	// here because the enrollment prompt shows it.
-	EnrollTakes = 3
 )
 
 // Check reports whether text fits the bubble.
@@ -31,10 +26,4 @@ func Check(text string) error {
 		}
 	}
 	return nil
-}
-
-// EnrollPrompt asks the user to say words, for take (1-based) of
-// EnrollTakes.
-func EnrollPrompt(words string, take int) string {
-	return fmt.Sprintf("「%s」って\nいってモン (%d/%d)", words, take, EnrollTakes)
 }

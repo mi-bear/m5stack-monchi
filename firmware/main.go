@@ -2,18 +2,10 @@
 
 // Command firmware runs lavender Monchi on the M5Stack CoreS3-Lite.
 //
-// Tap the screen and say one of the enrolled phrases; Monchi answers with
-// an animation and a speech bubble. Lay the device down and Monchi
-// sleeps; roll it to the left or right and Monchi walks that way. Monchi
-// only talks while the device stands upright and level.
-//
-// When some phrases in phrases.json have
-// no templates yet, the firmware starts in enrollment mode for just those
-// phrases and prints the recordings over USB serial (see tools/enroll).
-//
-// Holding the screen during boot cannot trigger anything: the touch
-// controller takes a finger that is already there as its baseline and does
-// not report it.
+// Tap the screen and talk; Monchi answers with an animation and a speech
+// bubble. Lay the device down and Monchi sleeps; roll it to the left or
+// right and Monchi walks that way. Monchi only talks while the device
+// stands upright and level.
 package main
 
 import (
@@ -40,8 +32,10 @@ const (
 	walkStepPx = 6
 
 	backlightBrightness = 200
-	// maxRecordSamples keeps every recording within voice.MaxFrames.
-	maxRecordSamples = (voice.MaxFrames - 2) * voice.FrameShift
+	// maxRecordMs is the longest recording, kept at the length that the
+	// voice matching allowed: 81,280 bytes.
+	maxRecordMs      = 2540
+	maxRecordSamples = maxRecordMs * voice.SampleRateHz / 1000
 	replyDuration    = 4 * time.Second
 	noticeDuration   = 2 * time.Second
 	touchPollPeriod  = 20 * time.Millisecond
@@ -63,11 +57,7 @@ type app struct {
 	spriteX      int16
 	facingRight  bool
 	framePixels  [sprite.FrameBytes]byte
-	extractor    *voice.Extractor
 	recording    []int16
-	features     voice.Features
-	scratch      voice.Features
-	templates    voice.TemplateSet
 	conversation dialogue.Conversation
 }
 
@@ -75,9 +65,6 @@ func main() {
 	a, err := newApp()
 	if err != nil {
 		halt(err)
-	}
-	if missing := dialogue.Missing(a.templates.Keys()); len(missing) > 0 {
-		a.enroll(missing)
 	}
 	a.run()
 }
@@ -110,10 +97,6 @@ func newApp() (*app, error) {
 	if err != nil {
 		return nil, err
 	}
-	templates, err := voice.ParseTemplateSet(assets.Templates())
-	if err != nil {
-		return nil, err
-	}
 	imu, err := board.NewIMU()
 	if err != nil {
 		println("imu:", err.Error())
@@ -125,11 +108,7 @@ func newApp() (*app, error) {
 		imu:        imu,
 		shownFrame: -1,
 		spriteX:    centerSpriteX,
-		extractor:  voice.NewExtractor(),
 		recording:  make([]int16, maxRecordSamples),
-		features:   make(voice.Features, 0, voice.MaxFrames),
-		scratch:    make(voice.Features, voice.MaxFrames),
-		templates:  templates,
 	}, nil
 }
 
@@ -206,15 +185,8 @@ func (a *app) tapped() bool {
 
 // talk listens to one utterance and shows Monchi's reply.
 func (a *app) talk() {
-	features := a.listen()
-	var reply dialogue.Reply
-	if features == nil {
-		reply = a.conversation.Respond("", false)
-	} else {
-		result := voice.Best(features, a.templates, a.scratch)
-		println("match:", result.Key, "distance:", result.Distance, "accepted:", result.Accepted)
-		reply = a.conversation.Respond(result.Key, result.Accepted)
-	}
+	a.listen()
+	reply := a.conversation.Filler()
 	a.show(reply.Text, reply.Anim)
 	a.animateFor(replyDuration)
 }
@@ -246,9 +218,9 @@ func (a *app) clearTrail(oldX int16) {
 	}
 }
 
-// listen records one utterance and returns its features, or nil when no
-// speech was heard.
-func (a *app) listen() voice.Features {
+// listen records one utterance and returns the speech in it, or nil when
+// no speech was heard.
+func (a *app) listen() []int16 {
 	a.show(dialogue.ListeningText, sprite.Wave)
 	speech, err := a.record()
 	if err != nil {
@@ -259,7 +231,7 @@ func (a *app) listen() voice.Features {
 		return nil
 	}
 	a.show(dialogue.ThinkingText, sprite.Laptop)
-	return a.extractor.MFCC(speech, a.features)
+	return speech
 }
 
 // record reads the microphone until the speaker stops or the buffer is
@@ -323,22 +295,5 @@ func (a *app) animateFor(d time.Duration) {
 	for end := time.Now().Add(d); time.Now().Before(end); {
 		a.drawFrame()
 		time.Sleep(touchPollPeriod)
-	}
-}
-
-// waitForTap animates until the screen is released and then touched.
-func (a *app) waitForTap() {
-	for _, want := range []bool{false, true} {
-		for {
-			touched, err := a.board.Touched()
-			if err != nil {
-				println("touch:", err.Error())
-			}
-			if err == nil && touched == want {
-				break
-			}
-			a.drawFrame()
-			time.Sleep(touchPollPeriod)
-		}
 	}
 }
