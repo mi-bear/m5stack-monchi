@@ -3,5 +3,10 @@
 *.pem
 *.key
 
+# Firmware builds may embed WiFi settings and an API key. assets/*.bin are
+# committed, so only the repository root is ignored for *.bin.
+*.elf
+/*.bin
+
 # Serial logs from enrollment contain recordings of the user's voice
 *.log
