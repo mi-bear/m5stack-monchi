@@ -36,10 +36,9 @@ CoreS3 から WiFi と TLS で api.openai.com につながるかを確かめる�
 
 ## テスト
 
-本文を最後まで読めたかの判定 (`httpbody`) は、ホストの Go でテストできる。
+本文を最後まで読めたかの判定は、本体と共通の `internal/httpbody` にある。テストはリポジトリの直下で実行する。
 
 ```sh
-cd experiments/httpscheck
 go test ./test/...
 ```
 

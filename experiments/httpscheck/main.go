@@ -33,7 +33,7 @@ import (
 	nl "tinygo.org/x/drivers/netlink"
 	"tinygo.org/x/espradio/netlink"
 
-	"github.com/mi-bear/m5stack-monchi/experiments/httpscheck/httpbody"
+	"github.com/mi-bear/m5stack-monchi/internal/httpbody"
 )
 
 // Set with -ldflags "-X main.name=value". apiKey is optional.

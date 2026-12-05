@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/mi-bear/m5stack-monchi/experiments/httpscheck/httpbody"
+	"github.com/mi-bear/m5stack-monchi/internal/httpbody"
 )
 
 func TestCheckComplete(t *testing.T) {

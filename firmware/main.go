@@ -51,20 +51,25 @@ type app struct {
 	imu          *cores3.IMU
 	detector     tilt.Detector
 	wasTouched   bool
-	canvas       bubble.Canvas
 	player       sprite.Player
 	shownFrame   int
 	spriteX      int16
 	facingRight  bool
-	framePixels  [sprite.FrameBytes]byte
-	recording    []int16
+	buf          *buffers
 	conversation dialogue.Conversation
 }
+
+// startupCheck is set by a build-tagged check (see netcheck.go) to run once
+// after the app has allocated its buffers.
+var startupCheck func()
 
 func main() {
 	a, err := newApp()
 	if err != nil {
 		halt(err)
+	}
+	if startupCheck != nil {
+		startupCheck()
 	}
 	a.run()
 }
@@ -108,7 +113,7 @@ func newApp() (*app, error) {
 		imu:        imu,
 		shownFrame: -1,
 		spriteX:    centerSpriteX,
-		recording:  make([]int16, maxRecordSamples),
+		buf:        newBuffers(),
 	}, nil
 }
 
@@ -239,7 +244,7 @@ func (a *app) listen() []int16 {
 // than the I2S buffers last, and samples would be dropped.
 func (a *app) record() ([]int16, error) {
 	a.mic.Discard()
-	samples, err := voice.Capture(a.recording, a.mic.Read)
+	samples, err := voice.Capture(a.buf.recording[:], a.mic.Read)
 	if err != nil {
 		return nil, err
 	}
@@ -264,8 +269,8 @@ func printLevels(samples []int16) {
 
 // show replaces the bubble text and starts anim.
 func (a *app) show(text string, anim sprite.Anim) {
-	bubble.Render(&a.canvas, &font.Rounded18, text)
-	if err := a.lcd.DrawRGB565(bubbleX, bubbleY, bubble.Width, bubble.Height, a.canvas.Pixels()); err != nil {
+	bubble.Render(&a.buf.canvas, &font.Rounded18, text)
+	if err := a.lcd.DrawRGB565(bubbleX, bubbleY, bubble.Width, bubble.Height, a.buf.canvas.Pixels()); err != nil {
 		println("draw bubble:", err.Error())
 	}
 	a.player.Play(anim, time.Now())
@@ -279,14 +284,14 @@ func (a *app) drawFrame() {
 		return
 	}
 	a.shownFrame = frame
-	if err := sprite.DecodeFrame(assets.Sprites(), frame, a.framePixels[:]); err != nil {
+	if err := sprite.DecodeFrame(assets.Sprites(), frame, a.buf.framePixels[:]); err != nil {
 		println("decode sprite:", err.Error())
 		return
 	}
 	if a.facingRight {
-		sprite.Mirror(a.framePixels[:], sprite.Width)
+		sprite.Mirror(a.buf.framePixels[:], sprite.Width)
 	}
-	if err := a.lcd.DrawRGB565(a.spriteX, spriteY, sprite.Width, sprite.Height, a.framePixels[:]); err != nil {
+	if err := a.lcd.DrawRGB565(a.spriteX, spriteY, sprite.Width, sprite.Height, a.buf.framePixels[:]); err != nil {
 		println("draw sprite:", err.Error())
 	}
 }
