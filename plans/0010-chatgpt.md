@@ -125,6 +125,13 @@ Issue: https://github.com/mi-bear/m5stack-monchi/issues/10
 - TinyGo の `net.Dialer` は期限と context を無視するので、接続と TLS のハンドシェイクは espradio の `TLSHandshakeTimeout` (10 秒) だけで区切る。DNS には区切りがない。
 - 未解決: 家の WiFi で、NTP がときどき `cywnet: retries exceeded` で失敗する (次の周では成功する)。
 
+## TCP の再送 (2026-12-06)
+
+- espradio は lneto の TCP に `tcp.Policy` を設定していないので、再送は重複 ACK が 3 つ届いたときだけになる。最後のパケットが失われると重複 ACK が来ず、送り直されない。約 80 KB の POST が、40 回に 1 回ほど約 15 秒止まってから失敗した (`use of closed network connection`)。
+- 各 POST の最後のパケットをわざと捨てる実験では、再送のタイマーなしで 6 回中 3 回が約 16.5 秒後に失敗し、lneto の `rto.Timer` (RFC 6298) ありで 6 回とも 400 ms 後に 1 回送り直して成功した。
+- `rto.Timer` を設定したフォーク (`github.com/mi-bear/espradio`、ブランチ `monchi-tcp-rto`、tinygo-org/espradio#119 のコミットの上) を `replace` で使う。espradio が同じことをしたら `replace` を外す。
+- 2 つ目の接続が何も受け取らずに終わる問題 (`post` の再試行) が同じ原因かは、まだ確かめていない。
+
 ## API キー
 
 - 持ち主だけが使う試作に限る。キー入りのファームウェアのファイルは人に渡さない。CI はキーを入れずにビルドする。

@@ -17,3 +17,8 @@ replace github.com/soypat/lcrypto => github.com/hybridgroup/lcrypto v0.0.0-20261
 // The fork leaves siaddr at 0 in DHCPDISCOVER, which the iPhone Personal
 // Hotspot needs (soypat/lneto#334, #369). Drop this once lneto has the fix.
 replace github.com/soypat/lneto => github.com/mi-bear/lneto v0.4.1-0.20261206024423-fb50f8313361
+
+// The fork sets an RFC 6298 retransmission timer on TCP connections, so a lost
+// last segment is resent instead of stalling the request. Drop this once
+// espradio does the same.
+replace tinygo.org/x/espradio => github.com/mi-bear/espradio v0.6.1-0.20261206111822-ef67eb5b2d95
