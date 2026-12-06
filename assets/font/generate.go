@@ -1,6 +1,6 @@
 // Package font holds the Japanese font for the speech bubble. It contains
-// only the characters that package dialogue can show; regenerate it after
-// changing any text:
+// the characters of the fixed texts in package dialogue and every kana for
+// the replies; regenerate it after changing any text:
 //
 //	go generate ./assets/font
 package font

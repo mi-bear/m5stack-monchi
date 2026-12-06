@@ -95,6 +95,36 @@ Issue: https://github.com/mi-bear/m5stack-monchi/issues/10
 - **通信できないとき**: WiFi につながらないとき、どちらかのリクエストが失敗したときは、相づちを返す。
 - **README**: 「インターネットには接続しない」と声の登録の手順を書き換える。WiFi とキーの渡し方、声が OpenAI に送られることを書く。
 
+## 段階 2 の結果 (2026-12-06、CoreS3-Lite、TinyGo 0.45.0 と Quad PSRAM のドライバー)
+
+決めたこと:
+
+- 文字起こしは `gpt-transcribe`、言語は multipart の `languages[]` に `ja` を入れる。`response_format` は `json`。
+- 返事の生成は Responses API (`POST /v1/responses`) と `gpt-6-luna` (モデル一覧で一番小さいモデル、2026-12-06 に確認)。`reasoning.effort` は `none`、`store` は `false`、`max_output_tokens` は 120。
+- 応答の JSON は `encoding/json` を使わずに、必要な文字列だけを取り出す (`internal/openai`)。返事の部分 (`type: output_text`) は、キーの順番によらず取り出す。実機の応答では `text` が `type` より前に来ていたと考えている (`type` が先にある前提では取り出せず、順番によらない取り出し方に変えたら取り出せた)。
+- 応答は PSRAM に置いた 16 KiB のバッファに読む。返事の生成の応答は約 4.1 KB。
+- 何も受け取れずに接続が終わったときは、同じリクエストをもう 1 回送る。文字起こしの直後に開いた接続が、1 バイトも受け取らずに終わることがあった (原因は未特定)。
+- フォントには、ひらがなとカタカナをすべて入れた。`.rodata` は 915,724 B。
+
+実機の結果 (「かんぱい」を 3 回):
+
+| 回 | 文字起こし | 返事の生成 | 表示 | 返事のあとの空きヒープ |
+|---|---|---|---|---|
+| 1 | 1,770 ms | 1,897 ms | 8 文字 | 101,280 B |
+| 2 | 2,039 ms | 1,821 ms | 8 文字 | 101,664 B |
+| 3 | 2,279 ms | 1,586 ms | 8 文字 | 101,568 B |
+
+3 回とも「かんぱーいモン！」と表示された。段階 1b の 4 番目 (2 段階の通信を 10 回) と、送受信の途中で切れたときの復帰は、まだ試していない。
+
+## WiFi を複数にする (2026-12-06)
+
+- `main.ssid` (ふだんの WiFi)、`main.ssid2`、`main.ssid3` を順に試す。起動時は全部を 3 周試し、そのあとは話しかけたときに 1 分に 1 回まで、つなぎ直す。espradio が `EventNetDown` を出したら、次に話しかけたときにつなぎ直す。
+- WiFi に関連付けたあとで失敗した (DHCP や NTP) ときは、`NetDisconnect` してから 1 秒待って次を試す。待たないと、切断の通知を次の `NetConnect` が自分の結果として受け取り、すぐ失敗した (`espradio: error 36`)。
+- 別の WiFi に切り替える前に、lneto の IP アドレスとルーターの MAC アドレスを最初の状態に戻す。戻さないと、DHCPDISCOVER が前のルーターの MAC アドレス宛てに送られ、新しい WiFi の DHCP が時間切れになった (パケットのログで確認)。
+- iPhone のインターネット共有は、lneto の DHCPDISCOVER の `siaddr` が `255.255.255.255` だと返事をしない (RFC 2131 の表 5 では 0)。`siaddr` だけを 0 にしたフォーク (`github.com/mi-bear/lneto`、ブランチ `monchi-dhcp-siaddr`) を `replace` で使う。同じ問題は soypat/lneto#334 にあり、#369 が修正している。#369 は今使っているコミットより 10 コミット古いところから分かれているので、そのままは使えない。#369 が入ったら `replace` を外す。
+- TinyGo の `net.Dialer` は期限と context を無視するので、接続と TLS のハンドシェイクは espradio の `TLSHandshakeTimeout` (10 秒) だけで区切る。DNS には区切りがない。
+- 未解決: 家の WiFi で、NTP がときどき `cywnet: retries exceeded` で失敗する (次の周では成功する)。
+
 ## API キー
 
 - 持ち主だけが使う試作に限る。キー入りのファームウェアのファイルは人に渡さない。CI はキーを入れずにビルドする。

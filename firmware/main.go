@@ -3,7 +3,9 @@
 // Command firmware runs lavender Monchi on the M5Stack CoreS3-Lite.
 //
 // Tap the screen and talk; Monchi answers with an animation and a speech
-// bubble. Lay the device down and Monchi sleeps; roll it to the left or
+// bubble. The speech is transcribed and answered through the OpenAI API
+// when WiFi and the API key are given at build time (see chat.go);
+// otherwise Monchi answers with fillers. Lay the device down and Monchi sleeps; roll it to the left or
 // right and Monchi walks that way. Monchi only talks while the device
 // stands upright and level.
 package main
@@ -36,7 +38,7 @@ const (
 	// voice matching allowed: 81,280 bytes.
 	maxRecordMs      = 2540
 	maxRecordSamples = maxRecordMs * voice.SampleRateHz / 1000
-	replyDuration    = 4 * time.Second
+	replyDuration    = 5 * time.Second
 	noticeDuration   = 2 * time.Second
 	touchPollPeriod  = 20 * time.Millisecond
 	fatalRetryPeriod = 2 * time.Second
@@ -57,19 +59,18 @@ type app struct {
 	facingRight  bool
 	buf          *buffers
 	conversation dialogue.Conversation
+	// lastConnectTry is when joining WiFi was last tried.
+	lastConnectTry time.Time
 }
-
-// startupCheck is set by a build-tagged check (see netcheck.go) to run once
-// after the app has allocated its buffers.
-var startupCheck func()
 
 func main() {
 	a, err := newApp()
 	if err != nil {
 		halt(err)
 	}
-	if startupCheck != nil {
-		startupCheck()
+	if configured() {
+		a.show(dialogue.ConnectingText, sprite.Laptop)
+		a.connectAtBoot()
 	}
 	a.run()
 }
@@ -190,8 +191,7 @@ func (a *app) tapped() bool {
 
 // talk listens to one utterance and shows Monchi's reply.
 func (a *app) talk() {
-	a.listen()
-	reply := a.conversation.Filler()
+	reply := a.answer(a.listen())
 	a.show(reply.Text, reply.Anim)
 	a.animateFor(replyDuration)
 }

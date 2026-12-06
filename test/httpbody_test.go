@@ -134,3 +134,27 @@ func TestCheckErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestBodyDecodesChunks(t *testing.T) {
+	tests := []struct {
+		name, resp, body string
+	}{
+		{"content length", "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello", "hello"},
+		{"chunked", "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\n{\"a\r\n4;ext=1\r\n\":1}\r\n0\r\n\r\n", `{"a":1}`},
+		{"chunked with trailer", "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n0\r\nX-T: 1\r\n\r\n", "ok"},
+		{"empty chunked", "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n", ""},
+	}
+	for _, tt := range tests {
+		_, body, err := httpbody.Body([]byte(tt.resp))
+		if err != nil || string(body) != tt.body {
+			t.Errorf("%s: got %q, %v; want %q", tt.name, body, err, tt.body)
+		}
+	}
+}
+
+func TestBodyRejectsTruncated(t *testing.T) {
+	resp := "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nab"
+	if _, _, err := httpbody.Body([]byte(resp)); !errors.Is(err, httpbody.ErrTruncated) {
+		t.Errorf("got %v, want ErrTruncated", err)
+	}
+}

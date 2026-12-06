@@ -86,6 +86,38 @@ func Check(resp []byte) (Result, error) {
 	return result, nil
 }
 
+// Body checks resp like Check and returns its body. A chunked body is
+// decoded in place, so resp is changed.
+func Body(resp []byte) (Result, []byte, error) {
+	result, err := Check(resp)
+	if err != nil {
+		return Result{}, nil, err
+	}
+	_, body, _ := bytes.Cut(resp, headerEnd)
+	if result.Framing == FramingChunked {
+		body = dechunk(body)
+	}
+	return result, body, nil
+}
+
+// dechunk moves the data of each chunk to the start of body and returns
+// it. body must have passed chunkedBodyBytes. Data only moves toward the
+// start, over bytes that were already read, so copy is safe.
+func dechunk(body []byte) []byte {
+	n := 0
+	rest := body
+	for {
+		sizeLine, after, _ := bytes.Cut(rest, crlf)
+		sizeHex, _, _ := bytes.Cut(sizeLine, []byte(";"))
+		size, _ := strconv.ParseUint(string(bytes.TrimSpace(sizeHex)), 16, 31)
+		if size == 0 {
+			return body[:n]
+		}
+		n += copy(body[n:], after[:size])
+		rest = after[int(size)+len(crlf):]
+	}
+}
+
 // parseStatusCode reads the code from a line like "HTTP/1.1 200 OK".
 func parseStatusCode(line []byte) (int, error) {
 	if !bytes.HasPrefix(line, statusPrefix) {

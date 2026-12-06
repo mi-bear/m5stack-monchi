@@ -27,3 +27,31 @@ func Check(text string) error {
 	}
 	return nil
 }
+
+// Fit makes text fit the bubble. It drops the runes that show rejects,
+// wraps lines at MaxLineRunes, drops empty lines and cuts what is past
+// MaxLines. It returns "" when nothing is left.
+func Fit(text string, show func(rune) bool) string {
+	var lines []string
+	var line []rune
+	flush := func() {
+		if s := strings.TrimSpace(string(line)); s != "" {
+			lines = append(lines, s)
+		}
+		line = line[:0]
+	}
+	for _, r := range text {
+		switch {
+		case r == '\n':
+			flush()
+		case !show(r):
+		default:
+			if len(line) == MaxLineRunes {
+				flush()
+			}
+			line = append(line, r)
+		}
+	}
+	flush()
+	return strings.Join(lines[:min(len(lines), MaxLines)], "\n")
+}

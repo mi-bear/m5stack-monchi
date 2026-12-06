@@ -1,9 +1,12 @@
 package test
 
 import (
+	"os"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/mi-bear/m5stack-monchi/assets/font"
 	"github.com/mi-bear/m5stack-monchi/internal/dialogue"
 	"github.com/mi-bear/m5stack-monchi/internal/screentext"
 	"github.com/mi-bear/m5stack-monchi/internal/sprite"
@@ -41,6 +44,71 @@ func TestTextsIncludePoseMessages(t *testing.T) {
 	for _, want := range []string{dialogue.SleepText, dialogue.WalkText} {
 		if !slices.Contains(texts, want) {
 			t.Errorf("Texts() is missing %q", want)
+		}
+	}
+}
+
+func TestTextsCanBeShown(t *testing.T) {
+	for _, text := range dialogue.Texts() {
+		for _, r := range strings.ReplaceAll(text, "\n", "") {
+			if !dialogue.CanShow(r) {
+				t.Errorf("%q: CanShow(%q) is false", text, r)
+			}
+		}
+	}
+}
+
+// fontRunes returns the runes in the generated font. Its OffsetMap holds
+// 6 bytes per glyph: the rune in 3 bytes, then the offset.
+func fontRunes() map[rune]bool {
+	m := font.Rounded18.OffsetMap
+	runes := map[rune]bool{}
+	for i := 0; i+6 <= len(m); i += 6 {
+		runes[rune(m[i])<<16|rune(m[i+1])<<8|rune(m[i+2])] = true
+	}
+	return runes
+}
+
+// The font must have every rune that CanShow accepts; a missing glyph
+// would be drawn as another one.
+func TestFontHasShowableRunes(t *testing.T) {
+	have := fontRunes()
+	for _, r := range dialogue.ShowableRunes() {
+		if !have[r] {
+			t.Errorf("the font has no %q (U+%04X); run go generate ./assets/font", r, r)
+		}
+	}
+	for r := rune(' '); r <= '~'; r++ {
+		if !have[r] {
+			t.Errorf("the font has no ASCII %q", r)
+		}
+	}
+}
+
+func TestFontStringsUpToDate(t *testing.T) {
+	got, err := os.ReadFile("../assets/font/fontstrings.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Join(dialogue.Texts(), "\n") + "\n" + dialogue.ShowableRunes() + "\n"
+	if string(got) != want {
+		t.Error("assets/font/fontstrings.txt is stale; run go generate ./assets/font")
+	}
+}
+
+func TestReplyFor(t *testing.T) {
+	tests := []struct {
+		text string
+		want sprite.Anim
+	}{
+		{"かんぱーいモン！", sprite.Cheers},
+		{"カンパイだモン", sprite.Cheers},
+		{"そうなんだモン", sprite.HandsUp},
+	}
+	for _, tt := range tests {
+		got := dialogue.ReplyFor(tt.text)
+		if got.Anim != tt.want || got.Text != tt.text {
+			t.Errorf("%q: got %+v, want anim %d", tt.text, got, tt.want)
 		}
 	}
 }

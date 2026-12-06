@@ -13,3 +13,7 @@ require (
 require github.com/google/shlex v0.0.0-20191202100458-e7afc7fbc510 // indirect
 
 replace github.com/soypat/lcrypto => github.com/hybridgroup/lcrypto v0.0.0-20261203171523-f5ed24f6f10d
+
+// The fork leaves siaddr at 0 in DHCPDISCOVER, which the iPhone Personal
+// Hotspot needs (soypat/lneto#334, #369). Drop this once lneto has the fix.
+replace github.com/soypat/lneto => github.com/mi-bear/lneto v0.4.1-0.20261206024423-fb50f8313361
