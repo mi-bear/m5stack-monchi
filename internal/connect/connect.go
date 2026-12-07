@@ -22,18 +22,22 @@ import (
 	"github.com/soypat/lcrypto/x509"
 	"github.com/soypat/lneto/crypto/tlsauto"
 	"tinygo.org/x/drivers/netdev"
-	"tinygo.org/x/espradio"
 	nl "tinygo.org/x/drivers/netlink"
+	"tinygo.org/x/espradio"
 	"tinygo.org/x/espradio/netlink"
 )
 
 const (
 	// A receive buffer that holds a whole TLS record (16 KiB plus overhead,
 	// RFC 8446 section 5.1) lets tlsauto decrypt records in place.
-	tcpRxBufBytes    = 18 << 10
-	// handshakeTimeout bounds dialing and the TLS handshake, which take
-	// about 1 s on the device. TinyGo's net.Dialer ignores deadlines, so
-	// this is the only bound before the connection exists.
+	tcpRxBufBytes = 18 << 10
+	// handshakeTimeout bounds the TLS handshake. Dialing and the handshake
+	// take about 1 s together on the device. espradio applies this value
+	// only to the handshake (Esplink.TLSHandshakeTimeout). The TCP dial has
+	// its own bound in lneto: one try of 2 s (x/xnet/stack-go.go,
+	// defaultTCPDialTimeout), because espradio sets no dial timeout.
+	// TinyGo's net.Dialer ignores deadlines, so these are the only bounds
+	// before the connection exists.
 	handshakeTimeout = 10 * time.Second
 	ntpServer        = "pool.ntp.org"
 	ntpTimeout       = 5 * time.Second
