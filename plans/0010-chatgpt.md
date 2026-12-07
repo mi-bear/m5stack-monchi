@@ -100,7 +100,7 @@ Issue: https://github.com/mi-bear/m5stack-monchi/issues/10
 決めたこと:
 
 - 文字起こしは `gpt-transcribe`、言語は multipart の `languages[]` に `ja` を入れる。`response_format` は `json`。
-- 返事の生成は Responses API (`POST /v1/responses`) と `gpt-6-luna` (モデル一覧で一番小さいモデル、2026-12-06 に確認)。`reasoning.effort` は `none`、`store` は `false`、`max_output_tokens` は 120。
+- 返事の生成は Responses API (`POST /v1/responses`) と `gpt-6-luna` (停止の予定がない文章生成のモデルで、いちばん安い。入力 100 万トークンあたり 0.10 USD、出力 0.50 USD。2026-12-08 に価格表と停止予定の一覧で確認。より安い `gpt-5-nano` は 2026-12-11 に停止)。`reasoning.effort` は `none`、`store` は `false`、`max_output_tokens` は 120。
 - 応答の JSON は `encoding/json` を使わずに、必要な文字列だけを取り出す (`internal/openai`)。返事の部分 (`type: output_text`) は、キーの順番によらず取り出す。実機の応答では `text` が `type` より前に来ていたと考えている (`type` が先にある前提では取り出せず、順番によらない取り出し方に変えたら取り出せた)。
 - 応答は PSRAM に置いた 16 KiB のバッファに読む。返事の生成の応答は、HTTP のヘッダーを含めて約 4.1 KB (実機で 4,120〜4,138 B)。
 - 何も受け取れずに接続が終わったときは、同じリクエストをもう 1 回送る。文字起こしの直後に開いた接続が、1 バイトも受け取らずに終わることがあった (原因は未特定)。
