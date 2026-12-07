@@ -95,7 +95,9 @@ Issue: https://github.com/mi-bear/m5stack-monchi/issues/10
 - **通信できないとき**: WiFi につながらないとき、どちらかのリクエストが失敗したときは、相づちを返す。
 - **README**: 「インターネットには接続しない」と声の登録の手順を書き換える。WiFi とキーの渡し方、声が OpenAI に送られることを書く。
 
-## 段階 2 の結果 (2026-12-06、CoreS3-Lite、TinyGo 0.45.0 と Quad PSRAM のドライバー)
+## 段階 2 の結果 (2026-12-06、CoreS3-Lite、Quad PSRAM のドライバーを足した TinyGo のフォーク)
+
+TinyGo のフォークは、v0.45.0 より後の開発ブランチ (`c4d18ffb`) が元。このときのフォークのコミットは記録していない。
 
 決めたこと:
 
@@ -148,13 +150,13 @@ Issue: https://github.com/mi-bear/m5stack-monchi/issues/10
 
 ## PSRAM と TinyGo への変更
 
-ヒープの不足を PSRAM で解決するため、TinyGo に ESP32-S3 の Quad PSRAM のドライバーを足す。作業は TinyGo のフォークの worktree (`~/Develop/github.com/mi-bear/tinygo-quad-psram`、ブランチ `esp32s3-quad-psram`、`upstream/dev` の `d0db5036` から) で行う。
+ヒープの不足を PSRAM で解決するため、TinyGo に ESP32-S3 の Quad PSRAM のドライバーを足す。作業は TinyGo のフォークの worktree (`~/Develop/github.com/mi-bear/tinygo-quad-psram`、ブランチ `esp32s3-quad-psram`、`upstream/dev` のコミット `c4d18ffb` から。`c4d18ffb` は v0.45.0 より後のコミット) で行う。
 
 - Octal と Quad はビルドタグで分ける。ターゲットの JSON に方式を書く。
 - `src/runtime/psram_esp32s3.go` から方式に関係ない部分 (MMU、キャッシュ、ROM 関数の宣言) を切り出し、Octal と Quad のファイルに分ける。移動だけのコミットを先に分ける。
 - 手本は初代 ESP32 の Quad ドライバー (`src/runtime/psram_esp32.go`) と ESP-IDF の `esp_psram_impl_quad.c`。PR #5554 には Quad 方式のコードは含まれていなかった。
 - CoreS3 のボード定義 (ターゲット `m5stack-cores3`、ピン、PSRAM 8 MB) も足す。
-- 手元の TinyGo の変更は、`TINYGOROOT` を worktree に向けてインストール済みの TinyGo 0.45.0 でビルドして使う (未確認)。
+- 手元の TinyGo の変更は、worktree から TinyGo を LLVM ごとソースからビルドして使う。Homebrew の LLVM には Xtensa が入っていない (`llvm-config --targets-built`)。ビルドしたものは `tinygo version 0.46.0-dev-d0c370d1` と表示される。
 
 順番:
 
@@ -167,7 +169,7 @@ Issue: https://github.com/mi-bear/m5stack-monchi/issues/10
 - `tinygo.org/x/espradio`: PR #119 のコミット `b9192995` を使う。PR がマージされたら、リリースされたバージョンに替える。
 - PR #119 が使う `github.com/soypat/lneto` と `github.com/soypat/lcrypto` のコミット。`lcrypto` は `github.com/hybridgroup/lcrypto` への `replace` が必要 (`replace` は依存先から引き継がれないので、`experiments/httpscheck/go.mod` にも書く)。
 - espradio の `go.mod` は `go 1.26.3`。段階 1 では `experiments/httpscheck/go.mod` だけがこれに従う。本体の `go.mod` は、段階 1b で本体に組み込むときに上げる。
-- TinyGo 0.45.0。段階 1 は手元だけ上げる。CI のイメージ (`tinygo/tinygo:0.43.0`) と README の必要なものは、本体に組み込むときに上げる。
+- TinyGo 0.45.0。段階 1 は手元だけ上げる。PSRAM を使うビルド (段階 2 以降) は、上の TinyGo のフォーク (`c4d18ffb` に Quad PSRAM のドライバーを足したもの) を使う。CI のイメージ (`tinygo/tinygo:0.43.0`) と README の必要なものは、本体に組み込むときに上げる。
 
 ## テスト
 
