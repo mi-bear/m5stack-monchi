@@ -1,0 +1,5 @@
+{
+	"inherits": ["esp32s3-generic"],
+	"build-tags": ["machine.psram", "machine.psram_quad"],
+	"ldflags": ["--defsym=__psram_size=8M"]
+}

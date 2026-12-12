@@ -34,7 +34,7 @@ const (
 	pixelFormatRGB565 = 0x55
 	// madctlBGR keeps the native 320x240 landscape scan with BGR order.
 	// Derived from M5GFX (rotation 1 + offset_rotation 3 = 0, rgb_order
-	// false); not yet confirmed on hardware.
+	// false).
 	madctlBGR = 0x08
 
 	resetDelay   = 120 * time.Millisecond
@@ -127,7 +127,6 @@ func (l *LCD) DrawRGB565(x, y, w, h int16, pixels []byte) error {
 	return l.spi.Tx(pixels, nil)
 }
 
-// FillRect paints a w x h rectangle at (x, y) with one RGB565 color.
 func (l *LCD) FillRect(x, y, w, h int16, color uint16) error {
 	if w <= 0 || h <= 0 || w > LCDWidth {
 		return fmt.Errorf("FillRect: invalid size %dx%d", w, h)

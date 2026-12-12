@@ -28,12 +28,10 @@ const (
 // Background is the screen color that transparent pixels are blended onto.
 var Background = color.RGBA{R: 0xFF, G: 0xF5, B: 0xE6, A: 0xFF}
 
-// RGB565 converts c to the 16-bit color format of the LCD.
 func RGB565(c color.RGBA) uint16 {
 	return uint16(c.R>>3)<<11 | uint16(c.G>>2)<<5 | uint16(c.B>>3)
 }
 
-// Sheet identifies one source image in assets/source.
 type Sheet uint8
 
 const (
@@ -52,13 +50,11 @@ var sheets = [NumSheets]struct {
 	BeerDrink:  {"beer-drink-v2.png", 1},
 }
 
-// File returns the file name of s in assets/source.
 func (s Sheet) File() string { return sheets[s].file }
 
 // Height returns the height of s in pixels. Every sheet is SheetWidth wide.
 func (s Sheet) Height() int { return sheets[s].rows * CellHeight }
 
-// Anim identifies one animation.
 type Anim uint8
 
 const (
@@ -97,7 +93,6 @@ var specs = [NumAnims]Spec{
 	Drink:   {Sheet: BeerDrink, Row: 0, Frames: 8, FrameDuration: 180 * time.Millisecond},
 }
 
-// Spec returns the layout and timing of a.
 func (a Anim) Spec() Spec { return specs[a] }
 
 // FrameIndex returns the position of frame within the converted asset,
@@ -110,7 +105,6 @@ func FrameIndex(a Anim, frame int) int {
 	return offset + frame
 }
 
-// TotalFrames returns the number of frames in the converted asset.
 func TotalFrames() int { return FrameIndex(NumAnims-1, specs[NumAnims-1].Frames) }
 
 // Mirror flips RGB565 pixels left to right, row by row. The atlas only
@@ -124,18 +118,15 @@ func Mirror(pixels []byte, width int) {
 	}
 }
 
-// Player tracks which frame of the current animation to show.
 type Player struct {
 	anim    Anim
 	started time.Time
 }
 
-// Play switches to a and restarts it from its first frame.
 func (p *Player) Play(a Anim, now time.Time) {
 	p.anim, p.started = a, now
 }
 
-// Anim returns the animation being played.
 func (p *Player) Anim() Anim { return p.anim }
 
 // Frame returns the asset frame index to show at now. Animations loop.

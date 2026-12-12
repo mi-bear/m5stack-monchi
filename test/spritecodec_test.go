@@ -13,8 +13,7 @@ import (
 )
 
 // The ESP32-S3 ROM does not boot an image whose read-only data exceeds
-// 1 MiB. The sprites must leave room for code constants, the font and the
-// voice templates.
+// 1 MiB. The sprites must leave room for code constants and the font.
 const spriteBudgetBytes = 640 * 1024
 
 func rawFrames(pixel func(frame, i int) uint16) []byte {

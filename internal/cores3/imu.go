@@ -56,12 +56,10 @@ const (
 //go:embed bmi270_config.bin
 var bmi270Config string
 
-// IMU reads the BMI270 accelerometer.
 type IMU struct {
 	board *Board
 }
 
-// NewIMU loads the BMI270 config file and turns on the accelerometer.
 func (b *Board) NewIMU() (*IMU, error) {
 	id, err := b.readReg(bmi270Addr, bmi270ChipIDReg)
 	if err != nil {

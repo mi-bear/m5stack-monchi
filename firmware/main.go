@@ -2,18 +2,12 @@
 
 // Command firmware runs lavender Monchi on the M5Stack CoreS3-Lite.
 //
-// Tap the screen and say one of the enrolled phrases; Monchi answers with
-// an animation and a speech bubble. Lay the device down and Monchi
-// sleeps; roll it to the left or right and Monchi walks that way. Monchi
-// only talks while the device stands upright and level.
-//
-// When some phrases in phrases.json have
-// no templates yet, the firmware starts in enrollment mode for just those
-// phrases and prints the recordings over USB serial (see tools/enroll).
-//
-// Holding the screen during boot cannot trigger anything: the touch
-// controller takes a finger that is already there as its baseline and does
-// not report it.
+// Tap the screen and talk; Monchi answers with an animation and a speech
+// bubble. The speech is transcribed and answered through the OpenAI API
+// when WiFi and the API key are given at build time (see chat.go);
+// otherwise Monchi answers with fillers. Lay the device down and Monchi sleeps; roll it to the left or
+// right and Monchi walks that way. Monchi only talks while the device
+// stands upright and level.
 package main
 
 import (
@@ -40,9 +34,10 @@ const (
 	walkStepPx = 6
 
 	backlightBrightness = 200
-	// maxRecordSamples keeps every recording within voice.MaxFrames.
-	maxRecordSamples = (voice.MaxFrames - 2) * voice.FrameShift
-	replyDuration    = 4 * time.Second
+	// maxRecordMs is the longest recording. It takes 81,280 bytes.
+	maxRecordMs      = 2540
+	maxRecordSamples = maxRecordMs * voice.SampleRateHz / 1000
+	replyDuration    = 5 * time.Second
 	noticeDuration   = 2 * time.Second
 	touchPollPeriod  = 20 * time.Millisecond
 	fatalRetryPeriod = 2 * time.Second
@@ -54,21 +49,16 @@ type app struct {
 	mic   *cores3.Mic
 	// imu is nil when the BMI270 failed to start; Monchi then stays
 	// upright and can still talk.
-	imu          *cores3.IMU
-	detector     tilt.Detector
-	wasTouched   bool
-	canvas       bubble.Canvas
-	player       sprite.Player
-	shownFrame   int
-	spriteX      int16
-	facingRight  bool
-	framePixels  [sprite.FrameBytes]byte
-	extractor    *voice.Extractor
-	recording    []int16
-	features     voice.Features
-	scratch      voice.Features
-	templates    voice.TemplateSet
-	conversation dialogue.Conversation
+	imu            *cores3.IMU
+	detector       tilt.Detector
+	wasTouched     bool
+	player         sprite.Player
+	shownFrame     int
+	spriteX        int16
+	facingRight    bool
+	buf            *buffers
+	conversation   dialogue.Conversation
+	lastConnectTry time.Time
 }
 
 func main() {
@@ -76,8 +66,9 @@ func main() {
 	if err != nil {
 		halt(err)
 	}
-	if missing := dialogue.Missing(a.templates.Keys()); len(missing) > 0 {
-		a.enroll(missing)
+	if configured() {
+		a.show(dialogue.ConnectingText, sprite.Laptop)
+		a.connectAtBoot()
 	}
 	a.run()
 }
@@ -110,10 +101,6 @@ func newApp() (*app, error) {
 	if err != nil {
 		return nil, err
 	}
-	templates, err := voice.ParseTemplateSet(assets.Templates())
-	if err != nil {
-		return nil, err
-	}
 	imu, err := board.NewIMU()
 	if err != nil {
 		println("imu:", err.Error())
@@ -125,11 +112,7 @@ func newApp() (*app, error) {
 		imu:        imu,
 		shownFrame: -1,
 		spriteX:    centerSpriteX,
-		extractor:  voice.NewExtractor(),
-		recording:  make([]int16, maxRecordSamples),
-		features:   make(voice.Features, 0, voice.MaxFrames),
-		scratch:    make(voice.Features, voice.MaxFrames),
-		templates:  templates,
+		buf:        newBuffers(),
 	}, nil
 }
 
@@ -204,17 +187,8 @@ func (a *app) tapped() bool {
 	return tap
 }
 
-// talk listens to one utterance and shows Monchi's reply.
 func (a *app) talk() {
-	features := a.listen()
-	var reply dialogue.Reply
-	if features == nil {
-		reply = a.conversation.Respond("", false)
-	} else {
-		result := voice.Best(features, a.templates, a.scratch)
-		println("match:", result.Key, "distance:", result.Distance, "accepted:", result.Accepted)
-		reply = a.conversation.Respond(result.Key, result.Accepted)
-	}
+	reply := a.answer(a.listen())
 	a.show(reply.Text, reply.Anim)
 	a.animateFor(replyDuration)
 }
@@ -246,9 +220,9 @@ func (a *app) clearTrail(oldX int16) {
 	}
 }
 
-// listen records one utterance and returns its features, or nil when no
-// speech was heard.
-func (a *app) listen() voice.Features {
+// listen records one utterance and returns the speech in it, or nil when
+// no speech was heard.
+func (a *app) listen() []int16 {
 	a.show(dialogue.ListeningText, sprite.Wave)
 	speech, err := a.record()
 	if err != nil {
@@ -259,7 +233,7 @@ func (a *app) listen() voice.Features {
 		return nil
 	}
 	a.show(dialogue.ThinkingText, sprite.Laptop)
-	return a.extractor.MFCC(speech, a.features)
+	return speech
 }
 
 // record reads the microphone until the speaker stops or the buffer is
@@ -267,7 +241,7 @@ func (a *app) listen() voice.Features {
 // than the I2S buffers last, and samples would be dropped.
 func (a *app) record() ([]int16, error) {
 	a.mic.Discard()
-	samples, err := voice.Capture(a.recording, a.mic.Read)
+	samples, err := voice.Capture(a.buf.recording[:], a.mic.Read)
 	if err != nil {
 		return nil, err
 	}
@@ -290,10 +264,9 @@ func printLevels(samples []int16) {
 	println("record: samples", len(samples), "peak rms", int(peakRMS), "min", low, "max", high, "threshold", voice.MinSpeechRMS)
 }
 
-// show replaces the bubble text and starts anim.
 func (a *app) show(text string, anim sprite.Anim) {
-	bubble.Render(&a.canvas, &font.Rounded18, text)
-	if err := a.lcd.DrawRGB565(bubbleX, bubbleY, bubble.Width, bubble.Height, a.canvas.Pixels()); err != nil {
+	bubble.Render(&a.buf.canvas, &font.Rounded18, text)
+	if err := a.lcd.DrawRGB565(bubbleX, bubbleY, bubble.Width, bubble.Height, a.buf.canvas.Pixels()); err != nil {
 		println("draw bubble:", err.Error())
 	}
 	a.player.Play(anim, time.Now())
@@ -307,14 +280,14 @@ func (a *app) drawFrame() {
 		return
 	}
 	a.shownFrame = frame
-	if err := sprite.DecodeFrame(assets.Sprites(), frame, a.framePixels[:]); err != nil {
+	if err := sprite.DecodeFrame(assets.Sprites(), frame, a.buf.framePixels[:]); err != nil {
 		println("decode sprite:", err.Error())
 		return
 	}
 	if a.facingRight {
-		sprite.Mirror(a.framePixels[:], sprite.Width)
+		sprite.Mirror(a.buf.framePixels[:], sprite.Width)
 	}
-	if err := a.lcd.DrawRGB565(a.spriteX, spriteY, sprite.Width, sprite.Height, a.framePixels[:]); err != nil {
+	if err := a.lcd.DrawRGB565(a.spriteX, spriteY, sprite.Width, sprite.Height, a.buf.framePixels[:]); err != nil {
 		println("draw sprite:", err.Error())
 	}
 }
@@ -323,22 +296,5 @@ func (a *app) animateFor(d time.Duration) {
 	for end := time.Now().Add(d); time.Now().Before(end); {
 		a.drawFrame()
 		time.Sleep(touchPollPeriod)
-	}
-}
-
-// waitForTap animates until the screen is released and then touched.
-func (a *app) waitForTap() {
-	for _, want := range []bool{false, true} {
-		for {
-			touched, err := a.board.Touched()
-			if err != nil {
-				println("touch:", err.Error())
-			}
-			if err == nil && touched == want {
-				break
-			}
-			a.drawFrame()
-			time.Sleep(touchPollPeriod)
-		}
 	}
 }

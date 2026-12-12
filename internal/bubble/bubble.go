@@ -45,7 +45,6 @@ func (c *Canvas) SetPixel(x, y int16, col color.RGBA) {
 
 func (c *Canvas) Display() error { return nil }
 
-// Pixels returns the RGB565 data, row by row.
 func (c *Canvas) Pixels() []byte { return c.pix[:] }
 
 // Render draws a rounded bubble with text centered inside. Lines are split
@@ -69,7 +68,6 @@ func Render(c *Canvas, font tinyfont.Fonter, text string) {
 	}
 }
 
-// shapeColor returns the background, border, or fill color at (x, y).
 func shapeColor(x, y int16) color.RGBA {
 	d := distanceOutside(x, y, 0)
 	switch {

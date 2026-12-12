@@ -11,7 +11,6 @@ import (
 	"time"
 )
 
-// Pose is how the device is held.
 type Pose uint8
 
 const (
@@ -40,7 +39,6 @@ const (
 // keeps Monchi from reacting while the device is being picked up.
 const SettleTime = 200 * time.Millisecond
 
-// Accel is one accelerometer reading.
 type Accel struct{ X, Y, Z int16 }
 
 // Classify returns the pose for a. current is the pose reported so far and
@@ -92,5 +90,4 @@ func (d *Detector) Update(a Accel, now time.Time) Pose {
 	return d.pose
 }
 
-// Pose returns the pose reported by the last Update.
 func (d *Detector) Pose() Pose { return d.pose }
