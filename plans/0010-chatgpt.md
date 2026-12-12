@@ -123,15 +123,15 @@ TinyGo のフォークは、v0.45.0 より後の開発ブランチ (`c4d18ffb`) 
 - `main.ssid` (ふだんの WiFi)、`main.ssid2`、`main.ssid3` を順に試す。起動時は全部を 3 周試し、そのあとは話しかけたときに 1 分に 1 回まで、つなぎ直す。espradio が `EventNetDown` を出したら、次に話しかけたときにつなぎ直す。
 - WiFi に関連付けたあとで失敗した (DHCP や NTP) ときは、`NetDisconnect` してから 1 秒待って次を試す。待たないと、切断の通知を次の `NetConnect` が自分の結果として受け取り、すぐ失敗した (`espradio: error 36`)。
 - 別の WiFi に切り替える前に、lneto の IP アドレスとルーターの MAC アドレスを最初の状態に戻す。戻さないと、DHCPDISCOVER が前のルーターの MAC アドレス宛てに送られ、新しい WiFi の DHCP が時間切れになった (パケットのログで確認)。
-- iPhone のインターネット共有は、lneto の DHCPDISCOVER の `siaddr` が `255.255.255.255` だと返事をしない (RFC 2131 の表 5 では 0)。`siaddr` だけを 0 にしたフォーク (`github.com/mi-bear/lneto`、ブランチ `monchi-dhcp-siaddr`) を `replace` で使う。同じ問題は soypat/lneto#334 にあり、#369 が修正している。#369 は今使っているコミットより 10 コミット古いところから分かれているので、そのままは使えない。#369 が入ったら `replace` を外す。
-- TinyGo の `net.Dialer` は期限と context を無視するので、接続と TLS のハンドシェイクは espradio の `TLSHandshakeTimeout` (10 秒) だけで区切る。DNS には区切りがない。
+- iPhone のインターネット共有は、lneto の DHCPDISCOVER の `siaddr` が `255.255.255.255` だと返事をしない (RFC 2131 の表 5 では 0)。`siaddr` だけを 0 にしたフォーク (`github.com/mi-bear/lneto`、ブランチ `monchi-dhcp-siaddr-sync`) を `replace` で使う。同じ問題は soypat/lneto#334 にあり、#369 が修正している。#369 が入ったら `replace` を外す。
+- TinyGo の `net.Dialer` は期限と context を無視するので、接続と TLS のハンドシェイクは espradio の `TLSHandshakeTimeout` (10 秒) だけで区切る。DNS には区切りがない。→ 2026-12-12 に取り込んだ lneto では、DNS も接続の時間切れに含まれる。
 - 未解決: 家の WiFi で、NTP がときどき `cywnet: retries exceeded` で失敗する (次の周では成功する)。
 
 ## TCP の再送 (2026-12-06)
 
 - espradio は lneto の TCP に `tcp.Policy` を設定していないので、再送は重複 ACK が 3 つ届いたときだけになる。最後のパケットが失われると重複 ACK が来ず、送り直されない。約 80 KB の POST が、40 回に 1 回ほど約 15 秒止まってから失敗した (`use of closed network connection`)。
 - 各 POST の最後のパケットをわざと捨てる実験では、再送のタイマーなしで 6 回中 3 回が約 16.5 秒後に失敗し、lneto の `rto.Timer` (RFC 6298) ありで 6 回とも 400 ms 後に 1 回送り直して成功した。
-- `rto.Timer` を設定したフォーク (`github.com/mi-bear/espradio`、ブランチ `monchi-tcp-rto`、tinygo-org/espradio#119 のコミットの上) を `replace` で使う。espradio が同じことをしたら `replace` を外す。
+- `rto.Timer` を設定したフォーク (`github.com/mi-bear/espradio`、ブランチ `monchi-tcp-rto`、tinygo-org/espradio#119 のコミットの上) を `replace` で使う。espradio が同じことをしたら `replace` を外す。→ tinygo-org/espradio#142 で同じ設定が入ったので、2026-12-12 に外した。
 - 2 つ目の接続が何も受け取らずに終わる問題 (`post` の再試行) が同じ原因かは、まだ確かめていない。
 
 ## API キー
@@ -166,10 +166,13 @@ TinyGo のフォークは、v0.45.0 より後の開発ブランチ (`c4d18ffb`) 
 
 ## 依存
 
-- `tinygo.org/x/espradio`: PR #119 のコミット `b9192995` を使う。PR がマージされたら、リリースされたバージョンに替える。
-- PR #119 が使う `github.com/soypat/lneto` と `github.com/soypat/lcrypto` のコミット。`lcrypto` は `github.com/hybridgroup/lcrypto` への `replace` が必要 (`replace` は依存先から引き継がれないので、`experiments/httpscheck/go.mod` にも書く)。
+2026-12-12 に上流の変更を取り込み、次の版に替えた。段階 1 と段階 2 の結果は、取り込む前の版 (espradio PR #119 の `b9192995`、TinyGo の `c4d18ffb`) で測ったもの。
+
+- `tinygo.org/x/espradio`: PR #139 のコミット `227689ed` を使う。#119 は閉じられ、#139 が引き継いだ。PR がマージされたら、リリースされたバージョンに替える。
+- PR #139 が使う `github.com/soypat/lneto` (soypat/lneto#376 のコミット `5029c33c`) と `github.com/soypat/lcrypto`。本体では、`lcrypto` の `replace` は不要になった。`lneto` は、上の「WiFi を複数にする」に書いたフォークへの `replace` が必要。
+- `experiments/httpscheck` は PR #119 の版のまま。こちらの `lcrypto` は `github.com/hybridgroup/lcrypto` への `replace` が必要 (`replace` は依存先から引き継がれないので、`experiments/httpscheck/go.mod` にも書く)。
 - espradio の `go.mod` は `go 1.26.3`。段階 1 では `experiments/httpscheck/go.mod` だけがこれに従う。本体の `go.mod` は、段階 1b で本体に組み込むときに上げる。
-- TinyGo 0.45.0。段階 1 は手元だけ上げる。PSRAM を使うビルド (段階 2 以降) は、上の TinyGo のフォーク (`c4d18ffb` に Quad PSRAM のドライバーを足したもの) を使う。CI のイメージ (`tinygo/tinygo:0.43.0`) と README の必要なものは、本体に組み込むときに上げる。
+- TinyGo 0.45.0。段階 1 は手元だけ上げる。PSRAM を使うビルド (段階 2 以降) は、上の TinyGo のフォークに `upstream/dev` の `d10d5bf3` までを取り込んだブランチ `esp32s3-quad-psram-sync` を使う。CI のイメージ (`tinygo/tinygo:0.43.0`) と README の必要なものは、本体に組み込むときに上げる。
 
 ## テスト
 

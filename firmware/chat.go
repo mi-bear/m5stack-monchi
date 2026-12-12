@@ -38,8 +38,9 @@ var (
 const (
 	// requestTimeout bounds one request from the end of the TLS handshake to
 	// the last byte. Dialing and the handshake are bounded separately
-	// (lneto's dial timeout and connect.handshakeTimeout), because TinyGo's
-	// net.Dialer ignores deadlines; DNS has no bound of its own.
+	// (lneto's dial timeout, which also covers DNS, and
+	// connect.handshakeTimeout), because TinyGo's net.Dialer ignores
+	// deadlines.
 	requestTimeout = 20 * time.Second
 	// bootConnectRounds is how often the networks are tried at boot; a
 	// join sometimes fails once and works on the next try.

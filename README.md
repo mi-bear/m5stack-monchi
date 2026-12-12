@@ -9,7 +9,7 @@ M5Stack CoreS3-Lite で、Codex のペット「ラベンダーモンチ」と声
 ## 必要なもの
 
 - M5Stack CoreS3-Lite (CoreS3 でも同じ構成で動く想定。未確認)
-- ESP32-S3 の Quad PSRAM のドライバーを足した TinyGo。WiFi と TLS がヒープを使うので、画面と録音のバッファを PSRAM に置く。ドライバーは TinyGo にまだ入っていないので、フォーク (`mi-bear/tinygo` のブランチ `esp32s3-quad-psram`。v0.45.0 より後の開発ブランチのコミット `c4d18ffb` が元) をソースからビルドして使う (`plans/0010-chatgpt.md` の「PSRAM と TinyGo への変更」)。WiFi を使わないなら、TinyGo 0.45.0 だけでよい
+- ESP32-S3 の Quad PSRAM のドライバーを足した TinyGo。WiFi と TLS がヒープを使うので、画面と録音のバッファを PSRAM に置く。ドライバーは TinyGo にまだ入っていないので、フォーク (`mi-bear/tinygo` のブランチ `esp32s3-quad-psram-sync`。v0.45.0 より後の開発ブランチを、コミット `d10d5bf3` まで取り込んである) をソースからビルドして使う (`plans/0010-chatgpt.md` の「PSRAM と TinyGo への変更」)。WiFi を使わないなら、TinyGo 0.45.0 だけでよい
 - Go 1.26.3 以上 (`tinygo.org/x/espradio` が必要とする版)
 - OpenAI の API キー (返事に ChatGPT を使うとき)
 

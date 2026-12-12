@@ -28,9 +28,10 @@ import (
 )
 
 const (
-	// A receive buffer that holds a whole TLS record (16 KiB plus overhead,
-	// RFC 8446 section 5.1) lets tlsauto decrypt records in place.
-	tcpRxBufBytes = 18 << 10
+	// handshakeBufBytes holds the ClientHello and ServerHello, then the
+	// certificate chain of the server. The size is from the https-get
+	// example of tinygo-org/espradio#139.
+	handshakeBufBytes = 8 << 10
 	// handshakeTimeout bounds the TLS handshake. Dialing and the handshake
 	// take about 1 s together on the device. espradio applies this value
 	// only to the handshake (Esplink.TLSHandshakeTimeout). The TCP dial has
@@ -50,7 +51,7 @@ const (
 )
 
 // GTS Root R4 from https://pki.goog/repository/, copied from the https-get
-// example of tinygo-org/espradio#119. api.openai.com chains to it through
+// example of tinygo-org/espradio#139. api.openai.com chains to it through
 // the WE1 intermediate.
 //
 //go:embed gts-root-r4.der
@@ -72,6 +73,8 @@ var (
 	p256     x509.P256Verifier
 	p384     x509.P384Verifier
 	schemes  [8]uint16
+
+	handshakeBuf [handshakeBufBytes]byte
 )
 
 // Network is a WiFi network to join.
@@ -188,26 +191,29 @@ func setUpLink() (*netlink.Esplink, error) {
 	}
 
 	link := &netlink.Esplink{
-		TCP:                 netlink.TCPConfig{PoolSize: 1, RxBufSize: tcpRxBufBytes},
+		TCP:                 netlink.TCPConfig{PoolSize: 1},
 		TLSHandshakeTimeout: handshakeTimeout,
 	}
 	netlink.UseTLS(link, &tlsauto.Config{
-		Rand:     rand.Reader,
+		Entropy:  rand.Read,
 		Verifier: peerVerifier{&verifier},
 		Schemes:  verifier.Schemes(schemes[:0]),
+	}, tlsauto.ConnResources{
 		Suites: []tlsauto.Suite{{
-			ID:      tlsSuiteAES128,
-			KeyLen:  aes128KeyBytes,
-			NewAEAD: func() tlsauto.AEADCipher { return new(aesgcm.Cipher) },
-			NewHash: func() hash.Hash { return sha256.New() },
+			ID:     tlsSuiteAES128,
+			KeyLen: aes128KeyBytes,
+			AEAD:   [2]tlsauto.AEADCipher{new(aesgcm.Cipher), new(aesgcm.Cipher)},
+			Hash:   [2]hash.Hash{sha256.New(), sha256.New()},
 		}},
+		// The default also offers X25519MLKEM768, which costs more RAM.
 		KeyExchanges: []tlsauto.KeyExchange{{
 			ID:             x25519.GroupID,
 			ClientShareLen: x25519.ShareSize,
 			ServerShareLen: x25519.ShareSize,
 			SharedLen:      x25519.SharedSize,
-			NewExchanger:   func() tlsauto.Exchanger { return new(x25519.Exchanger) },
+			Exchanger:      new(x25519.Exchanger),
 		}},
+		HandshakeBuf: handshakeBuf[:],
 	})
 	netdev.UseNetdev(link)
 	return link, nil
@@ -217,6 +223,6 @@ func setUpLink() (*netlink.Esplink, error) {
 // its own CertChain type.
 type peerVerifier struct{ *x509.Verifier }
 
-func (v peerVerifier) VerifyPeer(c tlsauto.CertChain, scheme uint16, peerIsServer bool, name, msg, sig []byte) error {
+func (v peerVerifier) VerifyPeer(c tlsauto.CertChain, scheme uint16, peerIsServer bool, name string, msg, sig []byte) error {
 	return v.Verifier.VerifyPeer(lcrypto.CertChain(c), scheme, peerIsServer, name, msg, sig)
 }
