@@ -14,7 +14,6 @@ const (
 	MaxLines = 3
 )
 
-// Check reports whether text fits the bubble.
 func Check(text string) error {
 	lines := strings.Split(text, "\n")
 	if len(lines) > MaxLines {

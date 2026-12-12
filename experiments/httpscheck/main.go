@@ -49,9 +49,8 @@ const (
 
 	requestCount    = 10
 	requestInterval = 5 * time.Second
-	// maxResponseBytes caps what one response may use. The size of the
-	// model list is not known yet; a response over the cap fails the check
-	// and shows that the cap must be revisited for stage 2.
+	// maxResponseBytes caps what one response may use. A response over the
+	// cap fails the check.
 	maxResponseBytes = 64 << 10
 	// A receive buffer that holds a whole TLS record (16 KiB plus overhead,
 	// RFC 8446 section 5.1) lets tlsauto decrypt records in place.
@@ -167,7 +166,6 @@ func connect(link *netlink.Esplink) {
 	}
 }
 
-// checkOnce sends one request and reports whether it passed.
 func checkOnce() bool {
 	printHeap("before")
 	start := time.Now()

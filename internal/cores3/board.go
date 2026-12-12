@@ -111,7 +111,6 @@ func (b *Board) powerUp() error {
 	return nil
 }
 
-// SetBacklight sets the LCD backlight; 0 turns it off.
 func (b *Board) SetBacklight(brightness uint8) error {
 	if brightness == 0 {
 		return b.clearBits(axp2101Addr, axp2101LDOEnableReg, axp2101DLDO1Enable)

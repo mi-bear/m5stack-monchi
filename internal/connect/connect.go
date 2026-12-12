@@ -77,7 +77,6 @@ var (
 	handshakeBuf [handshakeBufBytes]byte
 )
 
-// Network is a WiFi network to join.
 type Network struct {
 	SSID     string
 	Password string

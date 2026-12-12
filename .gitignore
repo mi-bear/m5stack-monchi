@@ -8,5 +8,5 @@
 *.elf
 /*.bin
 
-# Serial logs from enrollment contain recordings of the user's voice
+# Serial logs may hold what was said (see the monchi_chatlog build tag)
 *.log

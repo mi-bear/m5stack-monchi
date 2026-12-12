@@ -30,7 +30,6 @@ const (
 	minSpeechBlocks = minSpeechMs * samplesPerMs / FrameShift
 )
 
-// RMS returns the root mean square of samples.
 func RMS(samples []int16) float32 {
 	if len(samples) == 0 {
 		return 0
@@ -110,8 +109,6 @@ func (e *Endpointer) Push(block []int16) bool {
 	return e.silentSamples >= trailingSilenceMs*samplesPerMs
 }
 
-// Speaking reports whether speech has been heard since the last Reset.
 func (e *Endpointer) Speaking() bool { return e.speaking }
 
-// Reset prepares the Endpointer for a new recording.
 func (e *Endpointer) Reset() { *e = Endpointer{} }

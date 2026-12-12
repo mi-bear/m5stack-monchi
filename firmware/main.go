@@ -34,8 +34,7 @@ const (
 	walkStepPx = 6
 
 	backlightBrightness = 200
-	// maxRecordMs is the longest recording, kept at the length that the
-	// voice matching allowed: 81,280 bytes.
+	// maxRecordMs is the longest recording. It takes 81,280 bytes.
 	maxRecordMs      = 2540
 	maxRecordSamples = maxRecordMs * voice.SampleRateHz / 1000
 	replyDuration    = 5 * time.Second
@@ -50,16 +49,15 @@ type app struct {
 	mic   *cores3.Mic
 	// imu is nil when the BMI270 failed to start; Monchi then stays
 	// upright and can still talk.
-	imu          *cores3.IMU
-	detector     tilt.Detector
-	wasTouched   bool
-	player       sprite.Player
-	shownFrame   int
-	spriteX      int16
-	facingRight  bool
-	buf          *buffers
-	conversation dialogue.Conversation
-	// lastConnectTry is when joining WiFi was last tried.
+	imu            *cores3.IMU
+	detector       tilt.Detector
+	wasTouched     bool
+	player         sprite.Player
+	shownFrame     int
+	spriteX        int16
+	facingRight    bool
+	buf            *buffers
+	conversation   dialogue.Conversation
 	lastConnectTry time.Time
 }
 
@@ -189,7 +187,6 @@ func (a *app) tapped() bool {
 	return tap
 }
 
-// talk listens to one utterance and shows Monchi's reply.
 func (a *app) talk() {
 	reply := a.answer(a.listen())
 	a.show(reply.Text, reply.Anim)
@@ -267,7 +264,6 @@ func printLevels(samples []int16) {
 	println("record: samples", len(samples), "peak rms", int(peakRMS), "min", low, "max", high, "threshold", voice.MinSpeechRMS)
 }
 
-// show replaces the bubble text and starts anim.
 func (a *app) show(text string, anim sprite.Anim) {
 	bubble.Render(&a.buf.canvas, &font.Rounded18, text)
 	if err := a.lcd.DrawRGB565(bubbleX, bubbleY, bubble.Width, bubble.Height, a.buf.canvas.Pixels()); err != nil {

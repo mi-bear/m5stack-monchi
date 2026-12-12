@@ -35,8 +35,6 @@ func concat(parts ...[]int16) []int16 {
 	return out
 }
 
-// DTW should tolerate speaking speed: a stretched copy of a sweep must be
-// closer than a sweep in the opposite direction.
 func TestRMS(t *testing.T) {
 	if got := voice.RMS(nil); got != 0 {
 		t.Errorf("RMS(nil) = %v", got)

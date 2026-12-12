@@ -10,7 +10,6 @@ import (
 	"github.com/mi-bear/m5stack-monchi/internal/sprite"
 )
 
-// Screen messages outside of replies.
 const (
 	PromptText     = "タッチして\nはなしかけてモン"
 	ConnectingText = "つないでるモン…"
@@ -22,7 +21,7 @@ const (
 
 // ReplyInstructions tells the model how Monchi answers. The font has no
 // kanji, so the replies use kana; CanShow drops anything else.
-const ReplyInstructions = `あなたは「モンチ」。ラベンダー色の小さなおさるのキャラクターで、話しかけてきた人に答える。
+const ReplyInstructions = `あなたは「モンチ」。ラベンダー色の小さなキャラクターで、話しかけてきた人に答える。
 - 答えは 1 文か 2 文で、全部で 30 文字以内。
 - ひらがなとカタカナと「、。！？ー…〜」だけを使う。漢字、英字、数字、絵文字は使わない。
 - 文の終わりは「モン」にする。
@@ -78,7 +77,6 @@ func ReplyFor(text string) Reply {
 	return Reply{text, sprite.HandsUp}
 }
 
-// Reply is what Monchi shows in answer.
 type Reply struct {
 	Text string
 	Anim sprite.Anim
@@ -97,14 +95,12 @@ type Conversation struct {
 	nextFiller int
 }
 
-// Filler returns the next filler.
 func (c *Conversation) Filler() Reply {
 	r := fillers[c.nextFiller]
 	c.nextFiller = (c.nextFiller + 1) % len(fillers)
 	return r
 }
 
-// Texts returns every string the firmware can show.
 func Texts() []string {
 	texts := []string{PromptText, ConnectingText, ListeningText, ThinkingText, SleepText, WalkText}
 	for _, f := range fillers {

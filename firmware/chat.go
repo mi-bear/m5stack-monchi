@@ -57,7 +57,6 @@ const (
 	requestAttempts = 2
 )
 
-// networks returns the networks given at build time, the default first.
 func networks() []connect.Network {
 	var list []connect.Network
 	for _, n := range []connect.Network{{ssid, password}, {ssid2, password2}, {ssid3, password3}} {
@@ -68,8 +67,6 @@ func networks() []connect.Network {
 	return list
 }
 
-// configured reports whether a network and the API key were given at
-// build time.
 func configured() bool { return apiKey != "" && len(networks()) > 0 }
 
 // connectAtBoot tries the networks a few times, so that the first tap gets
@@ -173,7 +170,6 @@ func (a *app) transcribe(speech []int16) (string, error) {
 	return openai.TranscriptText(body)
 }
 
-// generateReply asks the model for Monchi's answer to heard.
 func (a *app) generateReply(heard string) (string, error) {
 	request := openai.ReplyRequest(dialogue.ReplyInstructions, heard, maxReplyTokens)
 	head, err := openai.RequestHead(openai.ResponsesPath, apiKey, openai.JSONContentType, len(request))
