@@ -170,7 +170,7 @@ TinyGo のフォークは、v0.45.0 より後の開発ブランチ (`c4d18ffb`) 
 
 - `tinygo.org/x/espradio`: PR #139 のコミット `227689ed` を使う。#119 は閉じられ、#139 が引き継いだ。PR がマージされたら、リリースされたバージョンに替える。
 - PR #139 が使う `github.com/soypat/lneto` (soypat/lneto#376 のコミット `5029c33c`) と `github.com/soypat/lcrypto`。本体では、`lcrypto` の `replace` は不要になった。`lneto` は、上の「WiFi を複数にする」に書いたフォークへの `replace` が必要。
-- `experiments/httpscheck` は PR #119 の版のまま。こちらの `lcrypto` は `github.com/hybridgroup/lcrypto` への `replace` が必要 (`replace` は依存先から引き継がれないので、`experiments/httpscheck/go.mod` にも書く)。
+- `experiments/httpscheck` も同じ版を使う。`replace` は依存先から引き継がれないので、`lneto` の `replace` を `experiments/httpscheck/go.mod` にも書く。
 - espradio の `go.mod` は `go 1.26.3`。段階 1 では `experiments/httpscheck/go.mod` だけがこれに従う。本体の `go.mod` は、段階 1b で本体に組み込むときに上げる。
 - TinyGo 0.45.0。段階 1 は手元だけ上げる。PSRAM を使うビルド (段階 2 以降) は、上の TinyGo のフォークに `upstream/dev` の `d10d5bf3` までを取り込んだブランチ `esp32s3-quad-psram-sync` を使う。CI のイメージ (`tinygo/tinygo:0.43.0`) と README の必要なものは、本体に組み込むときに上げる。
 
