@@ -6,7 +6,9 @@ import (
 	"device/esp"
 	"fmt"
 	"machine"
+	"runtime/volatile"
 	"time"
+	"unsafe"
 )
 
 const (
@@ -21,6 +23,12 @@ const (
 	// (IDF soc/esp32s3/include/soc/gpio_sig_map.h). TinyGo's I2S does not
 	// output MCLK, but the ES7210 needs it, so the signal is routed here.
 	i2s0MCLKOutSignal = 23
+
+	// GPIO_FUNC0_OUT_SEL_CFG_REG selects the signal that GPIO0 outputs. It is
+	// addressed by offset because its name in device/esp differs between
+	// TinyGo 0.45.0 (FUNC0_OUT_SEL_CFG) and later (FUNC_OUT_SEL_CFG[0]).
+	gpioFunc0OutSelOffset = 0x554
+	gpioFuncOutSelMask    = 0x1ff
 
 	es7210ResetDelay = 10 * time.Millisecond
 	// stereoBlockFrames matches one 10 ms voice frame shift at 16 kHz.
@@ -89,7 +97,8 @@ func (b *Board) NewMic(sampleRateHz uint32) (*Mic, error) {
 		return nil, fmt.Errorf("configure I2S: %w", err)
 	}
 	micMCLK.Configure(machine.PinConfig{Mode: machine.PinOutput})
-	esp.GPIO.SetFUNC0_OUT_SEL_CFG_OUT_SEL(i2s0MCLKOutSignal)
+	outSel := (*volatile.Register32)(unsafe.Add(unsafe.Pointer(esp.GPIO), gpioFunc0OutSelOffset))
+	outSel.ReplaceBits(i2s0MCLKOutSignal, gpioFuncOutSelMask, 0)
 
 	if err := b.writeReg(es7210Addr, es7210Init[0].reg, es7210Init[0].value); err != nil {
 		return nil, fmt.Errorf("reset ES7210: %w", err)
