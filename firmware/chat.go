@@ -48,8 +48,8 @@ const (
 	// reconnectInterval keeps Monchi from trying to join WiFi on every
 	// tap when there is none, because each try delays the filler.
 	reconnectInterval = time.Minute
-	// maxReplyTokens leaves room for 3 lines of 14 kana (the API's
-	// minimum is 16).
+	// maxReplyTokens leaves room for the animation tag and 3 lines of 14
+	// kana (the API's minimum is 16).
 	maxReplyTokens = 120
 	httpOK         = 200
 	// requestAttempts is how often a request that got no response at all
@@ -129,13 +129,14 @@ func (a *app) answer(speech []int16) dialogue.Reply {
 		println("chat: reply failed:", err.Error())
 		return a.conversation.Filler()
 	}
-	shown := screentext.Fit(text, dialogue.CanShow)
-	println("chat: reply", utf8.RuneCountInString(text), "chars, shown", utf8.RuneCountInString(shown))
+	reply := dialogue.ParseReply(text)
+	reply.Text = screentext.Fit(reply.Text, dialogue.CanShow)
+	println("chat: reply", utf8.RuneCountInString(text), "chars, shown", utf8.RuneCountInString(reply.Text), "anim", reply.Anim)
 	logContent("reply", text)
-	if shown == "" {
+	if reply.Text == "" {
 		return a.conversation.Filler()
 	}
-	return dialogue.ReplyFor(shown)
+	return reply
 }
 
 // transcribe sends speech as a WAV file and returns the text. The samples

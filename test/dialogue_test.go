@@ -96,19 +96,49 @@ func TestFontStringsUpToDate(t *testing.T) {
 	}
 }
 
-func TestReplyFor(t *testing.T) {
+func TestParseReply(t *testing.T) {
 	tests := []struct {
-		text string
-		want sprite.Anim
+		name     string
+		raw      string
+		wantAnim sprite.Anim
+		wantText string
 	}{
-		{"かんぱーいモン！", sprite.Cheers},
-		{"カンパイだモン", sprite.Cheers},
-		{"そうなんだモン", sprite.HandsUp},
+		{"wave", "[wave]こんにちはモン！", sprite.Wave, "こんにちはモン！"},
+		{"jump", "[jump]やったモン！", sprite.Jump, "やったモン！"},
+		{"cheers", "[cheers]かんぱーいモン！", sprite.Cheers, "かんぱーいモン！"},
+		{"drink", "[drink]ごくごくモン", sprite.Drink, "ごくごくモン"},
+		{"sleep", "[sleep]おやすみモン", sprite.Sleep, "おやすみモン"},
+		{"sit", "[sit]ゆっくりするモン", sprite.Sit, "ゆっくりするモン"},
+		{"laptop", "[laptop]しらべるモン", sprite.Laptop, "しらべるモン"},
+		{"handsup", "[handsup]そうなんだモン", sprite.HandsUp, "そうなんだモン"},
+		{"spaces and capitals", " [ Wave ]\nこんにちはモン", sprite.Wave, "こんにちはモン"},
+		{"unknown tag is not shown", "[dance]おどるモン", sprite.HandsUp, "おどるモン"},
+		{"no tag", "そうなんだモン", sprite.HandsUp, "そうなんだモン"},
+		{"toast without a tag", "かんぱーいモン！", sprite.Cheers, "かんぱーいモン！"},
+		{"toast with another tag", "[jump]カンパイだモン", sprite.Cheers, "カンパイだモン"},
+		{"tag only", "[wave]", sprite.Wave, ""},
+		{"unclosed tag", "[wave", sprite.HandsUp, "[wave"},
+		{"empty", "", sprite.HandsUp, ""},
 	}
 	for _, tt := range tests {
-		got := dialogue.ReplyFor(tt.text)
-		if got.Anim != tt.want || got.Text != tt.text {
-			t.Errorf("%q: got %+v, want anim %d", tt.text, got, tt.want)
+		t.Run(tt.name, func(t *testing.T) {
+			got := dialogue.ParseReply(tt.raw)
+			if got.Anim != tt.wantAnim || got.Text != tt.wantText {
+				t.Errorf("ParseReply(%q) = %+v, want anim %d, text %q", tt.raw, got, tt.wantAnim, tt.wantText)
+			}
+		})
+	}
+}
+
+// The model only picks an animation that the instructions name.
+func TestInstructionsNameEveryReplyAnim(t *testing.T) {
+	tags := dialogue.AnimTags()
+	if len(tags) != 8 {
+		t.Errorf("got %d tags, want 8", len(tags))
+	}
+	for _, tag := range tags {
+		if !strings.Contains(dialogue.ReplyInstructions, "["+tag+"]") {
+			t.Errorf("ReplyInstructions does not name [%s]", tag)
 		}
 	}
 }
