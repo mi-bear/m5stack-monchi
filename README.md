@@ -143,6 +143,6 @@ go test ./test/...
 
 ## ライセンス
 
-- 次の項目と、`assets/source/` の絵 (`spritesheet.png`、`beer-cheers-v2.png`、`beer-drink-v2.png`) と、それから作った `assets/sprites.bin` を除くファイルは MIT License (`LICENSE`)。
+- 次の項目と、`assets/source/` の絵 (`spritesheet.png`、`beer-cheers-v2.png`、`beer-drink-v2.png`) と、それから作った `assets/sprites.bin`、動いている様子の `docs/m5stack-monchi-demo.gif` を除くファイルは MIT License (`LICENSE`)。
 - `assets/source/fonts/MPLUSRounded1c-Medium.ttf` と、それから生成した `assets/font/rounded18.go` は SIL Open Font License 1.1 (`assets/source/fonts/OFL.txt`)。
 - `internal/cores3/bmi270_config.bin` は Bosch Sensortec の [BMI270_SensorAPI](https://github.com/boschsensortec/BMI270_SensorAPI) v2.86.1 の `bmi270_config_file` で、BSD-3-Clause (`internal/cores3/LICENSE.bmi270`)。
