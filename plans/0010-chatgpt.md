@@ -123,7 +123,7 @@ TinyGo のフォークは、v0.45.0 より後の開発ブランチ (`c4d18ffb`) 
 - `main.ssid` (ふだんの WiFi)、`main.ssid2`、`main.ssid3` を順に試す。起動時は全部を 3 周試し、そのあとは話しかけたときに 1 分に 1 回まで、つなぎ直す。espradio が `EventNetDown` を出したら、次に話しかけたときにつなぎ直す。
 - WiFi に関連付けたあとで失敗した (DHCP や NTP) ときは、`NetDisconnect` してから 1 秒待って次を試す。待たないと、切断の通知を次の `NetConnect` が自分の結果として受け取り、すぐ失敗した (`espradio: error 36`)。
 - 別の WiFi に切り替える前に、lneto の IP アドレスとルーターの MAC アドレスを最初の状態に戻す。戻さないと、DHCPDISCOVER が前のルーターの MAC アドレス宛てに送られ、新しい WiFi の DHCP が時間切れになった (パケットのログで確認)。
-- iPhone のインターネット共有は、lneto の DHCPDISCOVER の `siaddr` が `255.255.255.255` だと返事をしない (RFC 2131 の表 5 では 0)。`siaddr` だけを 0 にしたフォーク (`github.com/mi-bear/lneto`、ブランチ `monchi-dhcp-siaddr-sync`) を `replace` で使う。同じ問題は soypat/lneto#334 にあり、#369 が修正している。#369 が入ったら `replace` を外す。
+- iPhone のインターネット共有は、lneto の DHCPDISCOVER の `siaddr` が `255.255.255.255` だと返事をしない (RFC 2131 の表 5 では 0)。`siaddr` だけを 0 にしたフォーク (`github.com/mi-bear/lneto`、ブランチ `monchi-dhcp-siaddr-sync`) を `replace` で使う。同じ問題は soypat/lneto#334 にあり、#369 が修正している。#369 が入ったら `replace` を外す。→ #369 が soypat/lneto にマージされたので、2026-12-18 に外した。
 - TinyGo の `net.Dialer` は期限と context を無視するので、接続と TLS のハンドシェイクは espradio の `TLSHandshakeTimeout` (10 秒) だけで区切る。DNS には区切りがない。→ 2026-12-12 に取り込んだ lneto では、DNS も接続の時間切れに含まれる。
 - 未解決: 家の WiFi で、NTP がときどき `cywnet: retries exceeded` で失敗する (次の周では成功する)。
 
@@ -173,6 +173,12 @@ TinyGo のフォークは、v0.45.0 より後の開発ブランチ (`c4d18ffb`) 
 - `experiments/httpscheck` も同じ版を使う。`replace` は依存先から引き継がれないので、`lneto` の `replace` を `experiments/httpscheck/go.mod` にも書く。
 - espradio の `go.mod` は `go 1.26.3`。段階 1 では `experiments/httpscheck/go.mod` だけがこれに従う。本体の `go.mod` は、段階 1b で本体に組み込むときに上げる。
 - TinyGo 0.45.0。段階 1 は手元だけ上げる。PSRAM を使うビルド (段階 2 以降) は、上の TinyGo のフォークに `upstream/dev` の `d10d5bf3` までを取り込んだブランチ `esp32s3-quad-psram-sync` を使う。CI のイメージ (`tinygo/tinygo:0.43.0`) と README の必要なものは、本体に組み込むときに上げる。
+
+2026-12-18 に、マージされた版に替えた。
+
+- `tinygo.org/x/espradio`: PR #139 がマージされたので、既定のブランチのコミット `b44ba5db` を使う。
+- `github.com/soypat/lneto`: espradio が指定するコミット `d121c124` を使う。soypat/lneto#369 が入っているので、フォークへの `replace` は本体と `experiments/httpscheck` の両方から外した。
+- `github.com/soypat/lcrypto`: espradio が指定するコミット `4153b6ae` を使う。
 
 ## テスト
 
