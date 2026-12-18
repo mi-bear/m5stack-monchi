@@ -209,9 +209,6 @@ func (a *app) post(stage string, write func(io.Writer) error) ([]byte, error) {
 	var err error
 	for attempt := range requestAttempts {
 		n, closedCleanly, err = a.exchange(write)
-		if err == nil && n > 0 {
-			break
-		}
 		// A connection opened right after the previous one closed
 		// sometimes fails before any byte arrives (seen on the device;
 		// the cause is not known yet). The server may still have got the
